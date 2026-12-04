@@ -44,6 +44,14 @@ Aplicación personal de tareas, proyectos y planificación diaria, diseñada pri
 
 En teléfono, las tablas se desplazan de lado dentro de su recuadro.
 
+**Todo se edita desde la hoja.** Toca cualquier fila para modificarla o eliminarla:
+- Un cargo o ingreso fijo abre el recurrente.
+- El monto subrayado es lo cobrado o recibido en este periodo: lo puedes cambiar solo para este periodo.
+- Una compra a meses, una tarjeta o un gasto abren su formulario.
+- Una fila de la guía de gasto abre los presupuestos.
+
+Abajo de cada tabla hay botones para agregar (+ Cargo, + Meses sin intereses, + Ingreso fijo, + Ingreso extra). Las categorías de finanzas ahora también se pueden eliminar; sus movimientos se conservan sin categoría.
+
 **Saldos de tarjetas.** En cada tarjeta puedes indicar su **límite de crédito**.
 - **Capturar saldo**: escribe lo que debes según tu banco. Desde esa fecha, los gastos que registres con la tarjeta se van sumando al saldo estimado.
 - **Pago**: baja el saldo. No cuenta como gasto, porque tus compras ya se contaron al registrarlas.

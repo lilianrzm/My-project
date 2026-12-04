@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { useData } from '../../state/data';
 import { useFeedback, useUI } from '../../state/ui';
 import * as repo from '../../db/repo';
-import type { Card, MoneyKind, Transaction } from '../../domain/types';
+import type { Card, FixedExpense, Installment, MoneyKind, Transaction } from '../../domain/types';
 import { formatDayMonth, formatDayMonthYear } from '../../domain/dates';
 import {
   accumulatedSavings,
@@ -20,7 +20,7 @@ import {
   type Period,
 } from '../../domain/finance';
 import { errorMessage } from '../../hooks/useTaskActions';
-import { CardBalanceForm } from './FinanceForms';
+import { CardBalanceForm, CardForm, FixedForm, InstallmentForm } from './FinanceForms';
 
 /**
  * Hoja del periodo: mismo orden que el control en Excel.
@@ -44,6 +44,22 @@ export function PeriodSheet({
   const { today } = useUI();
   const { toast } = useFeedback();
   const [balanceFor, setBalanceFor] = useState<{ card: Card; mode: 'set' | 'pay' } | null>(null);
+  const [editFixed, setEditFixed] = useState<FixedExpense | 'new' | null>(null);
+  const [newFixedKind, setNewFixedKind] = useState<MoneyKind>('expense');
+  const [editMsi, setEditMsi] = useState<Installment | 'new' | null>(null);
+  const [editCard, setEditCard] = useState<Card | null>(null);
+  const addFixed = (k: MoneyKind) => {
+    setNewFixedKind(k);
+    setEditFixed('new');
+  };
+  const rowKeys = (fn: () => void) => ({
+    tabIndex: 0,
+    onClick: fn,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' && e.target === e.currentTarget) fn();
+    },
+  });
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
 
   const data = useMemo(() => ({ tx: transactions, fixed: fixedExpenses, installments, moves: savingsMoves }), [transactions, fixedExpenses, installments, savingsMoves]);
   const summary = periodSummary(period, data);
@@ -160,12 +176,20 @@ export function PeriodSheet({
               </thead>
               <tbody>
                 {expenseRec.map((s) => (
-                  <tr key={s.fixed.id} className={`is-${s.state}`}>
-                    <td>{formatDayMonth(s.due)}</td>
-                    <td className="num">{money(s.paid?.amount ?? s.fixed.amount)}</td>
+                  <tr key={s.fixed.id} className={`is-${s.state} is-clickable`} title="Toca para editar" {...rowKeys(() => setEditFixed(s.fixed))}>
+                    <td>{formatDayMonth(s.paid?.date ?? s.due)}</td>
+                    <td className="num">
+                      {s.paid ? (
+                        <button type="button" className="cell-link" title="Editar el cargo de este periodo" aria-label={`Editar el cargo de ${s.fixed.name} de este periodo`} onClick={(e) => (stop(e), onEditTx(s.paid!))}>
+                          {money(s.paid.amount)}
+                        </button>
+                      ) : (
+                        money(s.fixed.amount)
+                      )}
+                    </td>
                     <td>{s.fixed.name}</td>
                     <td>{cardName(s.fixed.cardId)}</td>
-                    <td className="cell-action">
+                    <td className="cell-action" onClick={stop}>
                       {s.paid ? (
                         <button type="button" className="sheet-check is-on" aria-label={`${s.fixed.name}: registrado. Desmarcar`} onClick={() => void repo.deleteTransaction(s.paid!.id)}>
                           <Check size={13} strokeWidth={3} />
@@ -177,7 +201,7 @@ export function PeriodSheet({
                   </tr>
                 ))}
                 {msiCharges.map((c) => (
-                  <tr key={`${c.installment.id}-${c.n}`} className="is-msi">
+                  <tr key={`${c.installment.id}-${c.n}`} className="is-msi is-clickable" title="Toca para editar" {...rowKeys(() => setEditMsi(c.installment))}>
                     <td>{formatDayMonth(c.date)}</td>
                     <td className="num">{money(c.amount)}</td>
                     <td>
@@ -199,7 +223,14 @@ export function PeriodSheet({
                 <tr>
                   <th scope="row">Total</th>
                   <td className="num">{money(recurringTotal)}</td>
-                  <td colSpan={3} />
+                  <td colSpan={3} className="cell-actions">
+                    <button type="button" className="btn btn-link btn-sm" onClick={() => addFixed('expense')}>
+                      + Cargo
+                    </button>
+                    <button type="button" className="btn btn-link btn-sm" onClick={() => setEditMsi('new')}>
+                      + Meses sin intereses
+                    </button>
+                  </td>
                 </tr>
               </tfoot>
             </table>
@@ -224,14 +255,22 @@ export function PeriodSheet({
               </thead>
               <tbody>
                 {incomeRec.map((s) => (
-                  <tr key={s.fixed.id} className={s.paid ? '' : 'is-expected'}>
-                    <td>{formatDayMonth(s.due)}</td>
-                    <td className="num">{money(s.paid?.amount ?? s.fixed.amount)}</td>
+                  <tr key={s.fixed.id} className={`is-clickable${s.paid ? '' : ' is-expected'}`} title="Toca para editar" {...rowKeys(() => setEditFixed(s.fixed))}>
+                    <td>{formatDayMonth(s.paid?.date ?? s.due)}</td>
+                    <td className="num">
+                      {s.paid ? (
+                        <button type="button" className="cell-link" title="Editar lo recibido en este periodo" aria-label={`Editar lo recibido de ${s.fixed.name} en este periodo`} onClick={(e) => (stop(e), onEditTx(s.paid!))}>
+                          {money(s.paid.amount)}
+                        </button>
+                      ) : (
+                        money(s.fixed.amount)
+                      )}
+                    </td>
                     <td>
                       {s.fixed.name}
                       {!s.paid && <span className="muted"> · por recibir</span>}
                     </td>
-                    <td className="cell-action">
+                    <td className="cell-action" onClick={stop}>
                       {s.paid ? (
                         <button type="button" className="sheet-check is-on" aria-label={`${s.fixed.name}: recibido. Desmarcar`} onClick={() => void repo.deleteTransaction(s.paid!.id)}>
                           <Check size={13} strokeWidth={3} />
@@ -243,7 +282,7 @@ export function PeriodSheet({
                   </tr>
                 ))}
                 {extraIncome.map((t) => (
-                  <tr key={t.id} className="is-clickable" onClick={() => onEditTx(t)}>
+                  <tr key={t.id} className="is-clickable" title="Toca para editar" {...rowKeys(() => onEditTx(t))}>
                     <td>{formatDayMonth(t.date)}</td>
                     <td className="num">{money(t.amount)}</td>
                     <td>{t.note || catName(t.categoryId) || 'Ingreso'}</td>
@@ -265,6 +304,9 @@ export function PeriodSheet({
                   <td colSpan={2}>
                     <button type="button" className="btn btn-link btn-sm" onClick={() => onEditTx({ kind: 'income' })}>
                       + Ingreso extra
+                    </button>
+                    <button type="button" className="btn btn-link btn-sm" onClick={() => addFixed('income')}>
+                      + Ingreso fijo
                     </button>
                   </td>
                 </tr>
@@ -294,7 +336,7 @@ export function PeriodSheet({
             </thead>
             <tbody>
               {variables.map((t) => (
-                <tr key={t.id} className="is-clickable" onClick={() => onEditTx(t)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onEditTx(t)}>
+                <tr key={t.id} className="is-clickable" title="Toca para editar" {...rowKeys(() => onEditTx(t))}>
                   <td>{formatDayMonth(t.date)}</td>
                   <td className="num">{money(t.amount)}</td>
                   <td>
@@ -352,7 +394,7 @@ export function PeriodSheet({
               {statements.map((st) => {
                 const bal = cardBalance(st.card, transactions, today);
                 return (
-                  <tr key={st.card.id}>
+                  <tr key={st.card.id} className="is-clickable" title="Toca para editar la tarjeta" {...rowKeys(() => setEditCard(st.card))}>
                     <td>
                       <span className="card-swatch" style={{ background: st.card.color }} aria-hidden="true" /> {st.card.name}
                     </td>
@@ -369,7 +411,7 @@ export function PeriodSheet({
                     <td className={`num${bal?.available !== null && bal?.available !== undefined && bal.available < 0 ? ' text-danger' : ''}`}>
                       {bal?.available !== null && bal?.available !== undefined ? money(bal.available) : <span className="muted">—</span>}
                     </td>
-                    <td className="cell-actions">
+                    <td className="cell-actions" onClick={stop}>
                       <button type="button" className="btn btn-link btn-sm" aria-label={`${bal ? 'Actualizar' : 'Capturar'} saldo de ${st.card.name}`} onClick={() => setBalanceFor({ card: st.card, mode: 'set' })}>
                         {bal ? 'Saldo' : 'Capturar saldo'}
                       </button>
@@ -436,7 +478,7 @@ export function PeriodSheet({
               </thead>
               <tbody>
                 {activeMsi.map((m) => (
-                  <tr key={m.installment.id}>
+                  <tr key={m.installment.id} className="is-clickable" title="Toca para editar" {...rowKeys(() => setEditMsi(m.installment))}>
                     <td>{Number(m.installment.firstDate.slice(8, 10))}</td>
                     <td className="num">{money(m.installment.monthly)}</td>
                     <td>{m.label}</td>
@@ -497,7 +539,7 @@ export function PeriodSheet({
                   const left = c.budget - spent;
                   const near = c.budget > 0 && spent >= c.budget * 0.8 && spent <= c.budget;
                   return (
-                    <tr key={c.id} className={c.budget > 0 && left < 0 ? 'is-over' : near ? 'is-near' : ''}>
+                    <tr key={c.id} className={`is-clickable${c.budget > 0 && left < 0 ? ' is-over' : near ? ' is-near' : ''}`} title="Toca para editar el presupuesto" {...rowKeys(onCategories)}>
                       <td>
                         <span className="dot" style={{ background: c.color }} aria-hidden="true" /> {c.name}
                       </td>
@@ -531,6 +573,9 @@ export function PeriodSheet({
       </div>
 
       <CardBalanceForm value={balanceFor} onClose={() => setBalanceFor(null)} />
+      <FixedForm value={editFixed} newKind={newFixedKind} onClose={() => setEditFixed(null)} />
+      <InstallmentForm value={editMsi} defaultDay={inRange(today, period.start, period.end) ? today : period.start} onClose={() => setEditMsi(null)} />
+      <CardForm value={editCard} onClose={() => setEditCard(null)} />
     </div>
   );
 }
