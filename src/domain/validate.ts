@@ -1,5 +1,7 @@
 import { isValidISODate, isValidTime } from './dates';
 import type {
+  Card,
+  Installment,
   FinanceCategory,
   FixedExpense,
   SavingsGoal,
@@ -338,6 +340,8 @@ export function normalizeSettings(v: unknown): Settings {
       s.todayGroupBy === 'none' || s.todayGroupBy === 'project' || s.todayGroupBy === 'priority' ? s.todayGroupBy : 'category',
     closurePrompt: s.closurePrompt !== false,
     celebrations: s.celebrations !== false,
+    financeCutDay: Number.isInteger(s.financeCutDay) && (s.financeCutDay as number) >= 1 && (s.financeCutDay as number) <= 28 ? (s.financeCutDay as number) : 11,
+    defaultCardId: idOrNull(s.defaultCardId),
     closureResults: normalizeOptions(s.closureResults, DEFAULT_CLOSURE_RESULTS),
     attentionTypes: normalizeOptions(s.attentionTypes, DEFAULT_ATTENTION_TYPES),
     analytics: {
@@ -456,6 +460,7 @@ export function normalizeTransaction(v: unknown, now = new Date().toISOString())
     categoryId: idOrNull(v.categoryId),
     note: str(v.note, LIMITS.description),
     fixedId: idOrNull(v.fixedId),
+    cardId: idOrNull(v.cardId),
     createdAt,
     updatedAt: ts(v.updatedAt, createdAt),
   };
@@ -494,15 +499,59 @@ export function normalizeFixed(v: unknown, now = new Date().toISOString()): Fixe
   const amount = cents(v.amount);
   if (amount <= 0) throw new ValidationError(`El gasto fijo “${name}” no tiene monto válido.`);
   const createdAt = ts(v.createdAt, now);
+  const k = kind(v.kind);
   return {
     id: v.id,
     name,
+    kind: k,
+    cardId: k === 'expense' ? idOrNull(v.cardId) : null,
     amount,
     day: Math.min(31, Math.max(1, Math.floor(num(v.day, 1)))),
     categoryId: idOrNull(v.categoryId),
     active: v.active !== false,
     note: str(v.note, LIMITS.description),
     order: num(v.order, 0),
+    createdAt,
+    updatedAt: ts(v.updatedAt, createdAt),
+  };
+}
+
+export function normalizeCard(v: unknown, now = new Date().toISOString()): Card {
+  if (!isObj(v) || !isId(v.id)) throw new ValidationError('Una tarjeta no tiene identificador.');
+  const name = str(v.name, LIMITS.name).trim();
+  if (!name) throw new ValidationError(`La tarjeta ${v.id} no tiene nombre.`);
+  const day = (x: unknown, f: number) => Math.min(31, Math.max(1, Math.floor(num(x, f))));
+  const createdAt = ts(v.createdAt, now);
+  return {
+    id: v.id,
+    name,
+    color: color(v.color, '#9DBBE8'),
+    cutDay: day(v.cutDay, 11),
+    payDay: day(v.payDay, 1),
+    active: v.active !== false,
+    order: num(v.order, 0),
+    createdAt,
+    updatedAt: ts(v.updatedAt, createdAt),
+  };
+}
+
+export function normalizeInstallment(v: unknown, now = new Date().toISOString()): Installment {
+  if (!isObj(v) || !isId(v.id)) throw new ValidationError('Una compra a meses no tiene identificador.');
+  const name = str(v.name, LIMITS.name).trim();
+  if (!name) throw new ValidationError(`La compra a meses ${v.id} no tiene nombre.`);
+  const monthly = cents(v.monthly);
+  if (monthly <= 0) throw new ValidationError(`La compra a meses “${name}” no tiene mensualidad válida.`);
+  if (!isValidISODate(v.firstDate)) throw new ValidationError(`La compra a meses “${name}” no tiene fecha de primer cargo.`);
+  const createdAt = ts(v.createdAt, now);
+  return {
+    id: v.id,
+    name,
+    monthly,
+    months: Math.min(120, Math.max(1, Math.floor(num(v.months, 1)))),
+    firstDate: v.firstDate,
+    cardId: idOrNull(v.cardId),
+    categoryId: idOrNull(v.categoryId),
+    note: str(v.note, LIMITS.description),
     createdAt,
     updatedAt: ts(v.updatedAt, createdAt),
   };

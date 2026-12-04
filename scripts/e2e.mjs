@@ -208,7 +208,7 @@ ok(/^the-daily-edit-backup-\d{4}-\d{2}-\d{2}\.json$/.test(name), `nombre del res
 const path = `${OUT}/${name}`;
 await download.saveAs(path);
 const backup = JSON.parse(readFileSync(path, 'utf8'));
-ok(backup.format === 'the-daily-edit-backup' && backup.formatVersion === 4 && backup.data.tasks.length === 8, `respaldo contiene versión y todas las tareas (${backup.data.tasks.length})`);
+ok(backup.format === 'the-daily-edit-backup' && backup.formatVersion === 5 && backup.data.tasks.length === 8, `respaldo contiene versión y todas las tareas (${backup.data.tasks.length})`);
 ok(backup.data.projects.length === 1 && backup.data.categories.length === 6 && backup.data.tags.length === 1, 'respaldo contiene proyectos, categorías y etiquetas');
 
 // --- Borrar datos, importar (reemplazo) ---
@@ -424,7 +424,7 @@ const [zipDl] = await Promise.all([page.waitForEvent('download'), page.click('bu
 const zipPath = `${OUT}/${zipDl.suggestedFilename()}`;
 await zipDl.saveAs(zipPath);
 const bk = JSON.parse(strFromU8(unzipSync(readFileSync(zipPath))['backup.json']));
-ok(bk.formatVersion === 4 && bk.data.goals.length === 2 && bk.data.habits.length === 2 && bk.data.habitLogs.length >= 2 && bk.data.journal.length === 1, 'respaldo v3 incluye metas, hábitos, registros y diario');
+ok(bk.formatVersion === 5 && bk.data.goals.length === 2 && bk.data.habits.length === 2 && bk.data.habitLogs.length >= 2 && bk.data.journal.length === 1, 'respaldo v3 incluye metas, hábitos, registros y diario');
 await page.setInputFiles('input[type=file][accept*="zip"]', zipPath);
 await page.waitForSelector('.preview-grid');
 await page.click('.modal button:has-text("Fusionar e importar")');
@@ -454,14 +454,29 @@ await ctx.setOffline(false);
 }
 await page.goto(BASE + '#/finances');
 await page.waitForSelector('.page-finance');
+const periodLabel = await page.locator('.month-label').innerText();
+ok(/–/.test(periodLabel), `periodo de corte a corte (${periodLabel.split('\n')[0]})`);
+// Tarjetas y día de corte
+await page.click('.page-header button:has-text("Tarjetas")');
+await page.click('.modal button:has-text("Nueva tarjeta")');
+await page.fill('.modal input[placeholder^="Ej. Classica"]', 'Classica 788');
+await page.locator('.modal input[inputmode=numeric]').nth(-2).fill('11');
+await page.locator('.modal input[inputmode=numeric]').nth(-1).fill('1');
+await page.click('.modal:has-text("Nueva tarjeta") button[type=submit]');
+await page.waitForTimeout(300);
+await page.click('.modal button:has-text("Usar por defecto")');
+await page.waitForTimeout(200);
+ok((await page.locator('.modal .manage-item:has-text("Classica 788")').innerText()).includes('predeterminada'), 'agregar una tarjeta con corte y pago');
+await page.click('.modal button:has-text("Listo")');
 // Ingreso
 await page.click('button:has-text("Registrar ingreso")');
 await page.fill('.modal .money-input input', '20,000');
 await page.click('.modal .area-chip:has-text("Sueldo")');
 await page.click('.modal button[type=submit]');
 await page.waitForTimeout(300);
-// Gastos (con “registrar otro”)
+// Gastos (con tarjeta por defecto y “registrar otro”)
 await page.click('button:has-text("Registrar gasto")');
+ok(await page.locator('.modal .area-chip[aria-checked=true]:has-text("Classica 788")').waitFor({ timeout: 3000 }).then(() => true, () => false), 'la tarjeta predeterminada se propone al registrar');
 await page.fill('.modal .money-input input', '850.50');
 await page.click('.modal .area-chip:has-text("Comida")');
 await page.fill('.modal input[placeholder^="Ej. Súper"]', 'Súper de la semana');
@@ -469,16 +484,22 @@ await page.click('.modal button:has-text("Guardar y registrar otro")');
 await page.waitForTimeout(200);
 await page.fill('.modal .money-input input', '0.1');
 await page.click('.modal .area-chip:has-text("Comida")');
+await page.click('.modal .area-chip:has-text("Efectivo o débito")');
 await page.click('.modal button[type=submit]');
 await page.waitForTimeout(300);
 ok((await page.locator('.fin-income .fin-tile-value').innerText()).includes('20,000.00'), 'registrar un ingreso');
-ok((await page.locator('.fin-expense .fin-tile-value').innerText()).includes('850.60'), 'gastos suman en centavos exactos ($850.60)');
+ok((await page.locator('.fin-expense .fin-tile-value').innerText()).includes('850.60'), 'gastos variables en centavos exactos ($850.60)');
 // Monto inválido
 await page.click('button:has-text("Registrar gasto")');
 await page.fill('.modal .money-input input', 'abc');
 await page.click('.modal button[type=submit]');
 ok(await page.locator('.modal .field-error').isVisible(), 'monto inválido muestra error');
 await page.keyboard.press('Escape');
+// Estado de cuenta de la tarjeta (corte el 11 dentro del periodo)
+ok((await page.locator('.statement-head:has-text("Classica 788")').innerText()).includes('850.50'), 'estado de cuenta de la tarjeta suma solo sus cargos');
+ok((await page.locator('.pcal-day.has-cut').count()) >= 1, 'el calendario marca los cortes');
+await page.locator('.pcal-day.has-cut').first().click();
+ok((await page.locator('.pcal-detail').innerText()).includes('Corte Classica 788'), 'tocar un día muestra lo programado');
 // Presupuesto
 await page.click('button:has-text("Categorías y presupuesto")');
 const comida = page.locator('.cat-edit').filter({ has: page.locator('input[value="Comida y súper"]') });
@@ -488,9 +509,10 @@ await page.waitForTimeout(200);
 await page.click('.modal button:has-text("Listo")');
 await page.waitForTimeout(200);
 const line = page.locator('.budget-line:has-text("Comida y súper")');
-ok((await line.getAttribute('class')).includes('is-near') && (await line.innerText()).includes('quedan'), 'presupuesto avisa al acercarse al límite (85 %)');
+ok((await line.getAttribute('class')).includes('is-near') && (await line.innerText()).includes('quedan'), 'guía de gasto avisa al acercarse al límite (85 %)');
+await page.screenshot({ path: `${OUT}/fin-period.png`, fullPage: true });
 // Ahorros
-await page.click('.segmented [role=tab]:has-text("Ahorros")');
+await page.click('.fin-tabs [role=tab]:has-text("Ahorros")');
 await page.click('button:has-text("Nuevo apartado")');
 await page.fill('.modal input[placeholder^="Ej. Fondo"]', 'Viaje a Oaxaca');
 await page.locator('.modal .money-input input').fill('10000');
@@ -506,30 +528,45 @@ await page.fill('.modal .money-input input', '9000');
 await page.click('.modal button:has-text("Retirar")');
 ok(await page.locator('.modal .field-error:has-text("más de lo que llevas")').waitFor({ timeout: 3000 }).then(() => true, () => false), 'no permite retirar más de lo ahorrado');
 await page.keyboard.press('Escape');
-ok((await page.locator('.savings-card:has-text("Viaje a Oaxaca")').innerText()).includes('25%'), 'progreso del ahorro hacia su meta');
-await page.screenshot({ path: `${OUT}/fin-savings.png` });
-// Gastos fijos
-await page.click('.segmented [role=tab]:has-text("Gastos fijos")');
-await page.click('button:has-text("Nuevo gasto fijo")');
-await page.fill('.modal input[placeholder^="Ej. Renta"]', 'Internet');
+// Fijos y meses
+await page.click('.fin-tabs [role=tab]:has-text("Fijos y meses")');
+await page.click('section:has-text("Cargos recurrentes") button:has-text("Agregar")');
+await page.fill('.modal input[placeholder^="Ej. Spotify"]', 'Internet');
 await page.locator('.modal .money-input input').fill('499');
-const dueDay = String(new Date().getDate());
-await page.fill('.modal input[inputmode=numeric]', dueDay);
+await page.fill('.modal input[inputmode=numeric]', String(new Date().getDate()));
+await page.click('.modal .area-chip:has-text("Classica 788")');
 await page.click('.modal button[type=submit]');
 await page.waitForTimeout(300);
-ok((await page.locator('.fixed-row:has-text("Internet") .fixed-state').innerText()).startsWith('Vence hoy'), 'gasto fijo: vence hoy');
-await page.click('.fixed-row:has-text("Internet") button:has-text("Marcar pagado")');
+ok((await page.locator('.fixed-row:has-text("Internet") .fixed-state').innerText()).startsWith('Se cobra hoy'), 'cargo recurrente: se cobra hoy');
+await page.click('.fixed-row:has-text("Internet") button:has-text("Registrar cargo")');
 await page.waitForTimeout(300);
-ok((await page.locator('.fixed-row.is-paid:has-text("Internet")').count()) === 1, 'marcar un gasto fijo como pagado');
+ok((await page.locator('.fixed-row.is-paid:has-text("Internet")').count()) === 1, 'registrar el cargo recurrente del periodo');
+await page.click('section:has-text("Meses sin intereses") button:has-text("Agregar")');
+await page.fill('.modal input[placeholder^="Ej. iPhone"]', 'iPhone');
+await page.locator('.modal .money-input input').fill('537.33');
+await page.locator('.modal input[inputmode=numeric]').first().fill('24');
+await page.fill('.modal input[placeholder="0"]', '12');
+await page.click('.modal button[type=submit]');
+await page.waitForTimeout(300);
+ok((await page.locator('.tx-row:has-text("iPhone") .msi-badge').innerText()) === '13 de 24', 'meses sin intereses: “13 de 24” como en tu Excel');
 await page.screenshot({ path: `${OUT}/fin-fixed.png` });
-// Resumen y movimientos
-await page.click('.segmented [role=tab]:has-text("Resumen")');
-ok((await page.locator('.fin-expense .fin-tile-value').innerText()).includes('1,349.60'), 'el pago del gasto fijo cuenta como gasto');
-ok((await page.locator('.fin-saved .fin-tile-value').innerText()).includes('2,500.00'), 'el ahorro del mes aparece en el resumen');
-ok((await page.locator('.fin-available .fin-tile-value').innerText()).includes('16,150.40'), 'disponible = ingresos − gastos − ahorro');
-await page.screenshot({ path: `${OUT}/fin-summary.png` });
-await page.click('.segmented [role=tab]:has-text("Movimientos")');
-ok((await page.locator('.tx-row').count()) === 4, 'lista de movimientos del mes');
+// Resumen del periodo
+await page.click('.fin-tabs [role=tab]:has-text("Periodo")');
+ok((await page.locator('.fin-tile:has-text("Cargos fijos") .fin-tile-value').innerText()).includes('499.00'), 'el cargo recurrente cuenta en cargos fijos');
+ok((await page.locator('.fin-tile:has-text("Meses sin intereses") .fin-tile-value').innerText()).includes('537.33'), 'la mensualidad cuenta en el periodo');
+ok((await page.locator('.fin-saved .fin-tile-value').innerText()).includes('2,500.00'), 'lo apartado aparece en el periodo');
+ok((await page.locator('.fin-available .fin-tile-value').innerText()).includes('15,613.07'), 'te queda = ingresos − fijos − mensualidades − variables − apartado');
+// Proyección
+await page.click('.fin-tabs [role=tab]:has-text("Proyección")');
+ok((await page.locator('.proj-table tbody tr').count()) === 6, 'proyección de 6 periodos');
+await page.click('.proj-tools .seg:has-text("12 periodos")');
+ok((await page.locator('.proj-table tbody tr').count()) === 12, 'proyección de 12 periodos');
+ok((await page.locator('.fin-tile:has-text("meses sin intereses") .fin-tile-value').innerText()).includes('5,910.63'), 'deuda restante en meses sin intereses (11 × $537.33)');
+await page.screenshot({ path: `${OUT}/fin-projection.png` });
+// Movimientos
+await page.click('.fin-tabs [role=tab]:has-text("Movimientos")');
+ok((await page.locator('.tx-row').count()) === 4, 'lista de movimientos del periodo');
+ok((await page.locator('.tx-row:has-text("Súper de la semana")').innerText()).includes('Classica 788'), 'cada gasto muestra su tarjeta');
 await page.click('.tx-row:has-text("Súper de la semana")');
 await page.click('.modal button:has-text("Eliminar")');
 await page.waitForTimeout(200);
@@ -537,15 +574,13 @@ ok((await page.locator('.tx-row').count()) === 3, 'eliminar un movimiento');
 await page.click('.toast:has-text("Movimiento eliminado") .toast-action');
 await page.waitForTimeout(200);
 ok((await page.locator('.tx-row').count()) === 4, 'deshacer la eliminación');
-await page.screenshot({ path: `${OUT}/fin-movements.png` });
-// Mes anterior vacío
-await page.click('button[aria-label="Mes anterior"]');
-ok((await page.locator('.tx-row').count()) === 0, 'cambiar de mes');
-await page.click('button:has-text("Este mes")');
+await page.click('button[aria-label="Periodo anterior"]');
+ok((await page.locator('.tx-row').count()) === 0, 'cambiar de periodo');
+await page.click('button:has-text("Periodo actual")');
 // Inicio muestra el resumen financiero
 await page.goto(BASE);
 await page.waitForSelector('.fin-glance');
-ok((await page.locator('.fin-glance').innerText()).includes('Gastado'), 'resumen de finanzas en el Inicio');
+ok((await page.locator('.fin-glance').innerText()).includes('Te queda'), 'resumen de finanzas en el Inicio');
 // Respaldo y Excel con finanzas
 await page.goto(BASE + '#/settings');
 {
@@ -555,10 +590,10 @@ await page.goto(BASE + '#/settings');
   await xl2.saveAs(p2);
   const f2 = unzipSync(readFileSync(p2));
   const wb2 = strFromU8(f2['xl/workbook.xml']);
-  ok(['Movimientos', 'Ahorros', 'Gastos fijos'].every((n) => wb2.includes(`name="${n}"`)), 'Excel incluye movimientos, ahorros y gastos fijos');
+  ok(['Movimientos', 'Ahorros', 'Recurrentes', 'Meses sin intereses', 'Tarjetas'].every((n) => wb2.includes(`name="${n}"`)), 'Excel incluye movimientos, recurrentes, meses sin intereses y tarjetas');
   const [bk2] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Exportar mis datos")')]);
   const j = JSON.parse(readFileSync(await bk2.path(), 'utf8'));
-  ok(j.formatVersion === 4 && j.data.transactions.length === 4 && j.data.savings.length === 1 && j.data.fixedExpenses.length === 1, 'respaldo v4 incluye las finanzas');
+  ok(j.formatVersion === 5 && j.data.transactions.length === 4 && j.data.cards.length === 1 && j.data.installments.length === 1, 'respaldo v5 incluye tarjetas y meses sin intereses');
 }
 // Sin conexión
 await ctx.setOffline(true);

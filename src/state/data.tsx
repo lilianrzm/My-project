@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import type { Category, CustomField, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, Project, SavingsGoal, SavingsMove, Settings, Tag, Task, Transaction } from '../domain/types';
+import type { Card, Installment, Category, CustomField, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, Project, SavingsGoal, SavingsMove, Settings, Tag, Task, Transaction } from '../domain/types';
 import { DEFAULT_SETTINGS } from '../domain/types';
 import { normalizeSettings } from '../domain/validate';
 
@@ -23,6 +23,9 @@ export interface DataState {
   savings: SavingsGoal[];
   savingsMoves: SavingsMove[];
   fixedExpenses: FixedExpense[];
+  cards: Card[];
+  installments: Installment[];
+  cardById: Map<string, Card>;
   finCategoryById: Map<string, FinanceCategory>;
   projectById: Map<string, Project>;
   categoryById: Map<string, Category>;
@@ -52,6 +55,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const savings = useLiveQuery(() => db.savings.orderBy('order').toArray(), []);
   const savingsMoves = useLiveQuery(() => db.savingsMoves.toArray(), []);
   const fixedExpenses = useLiveQuery(() => db.fixedExpenses.orderBy('order').toArray(), []);
+  const cards = useLiveQuery(() => db.cards.orderBy('order').toArray(), []);
+  const installments = useLiveQuery(() => db.installments.toArray(), []);
+  const cardById = useMemo(() => new Map((cards ?? []).map((c) => [c.id, c])), [cards]);
   const finCategoryById = useMemo(() => new Map((finCategories ?? []).map((c) => [c.id, c])), [finCategories]);
 
   const projectById = useMemo(() => new Map((projects ?? []).map((p) => [p.id, p])), [projects]);
@@ -85,13 +91,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       savings: savings ?? [],
       savingsMoves: savingsMoves ?? [],
       fixedExpenses: fixedExpenses ?? [],
+      cards: cards ?? [],
+      installments: installments ?? [],
+      cardById,
       finCategoryById,
       projectById,
       categoryById,
       tagById,
       tagNames,
     }),
-    [tasks, projects, categories, sortedTags, tags, settings, customFields, goals, habits, habitLogs, journal, finCategories, transactions, savings, savingsMoves, fixedExpenses, finCategoryById, projectById, categoryById, tagById, tagNames],
+    [tasks, projects, categories, sortedTags, tags, settings, customFields, goals, habits, habitLogs, journal, finCategories, transactions, savings, savingsMoves, fixedExpenses, cards, installments, cardById, finCategoryById, projectById, categoryById, tagById, tagNames],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

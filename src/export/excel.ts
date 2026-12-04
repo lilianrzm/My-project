@@ -3,8 +3,8 @@ import { allColumns, type RecordContext } from '../domain/records';
 import type { Metrics } from '../domain/analytics';
 import { localDateOf } from '../domain/selectors';
 import { bestHabitStreak, goalProgress, habitRate, habitStreak, logSet } from '../domain/personal';
-import type { FinanceCategory, FixedExpense, Goal, Habit, HabitLog, SavingsGoal, SavingsMove, Task, Transaction } from '../domain/types';
-import { savingsBalance } from '../domain/finance';
+import type { Card, Installment, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, SavingsGoal, SavingsMove, Task, Transaction } from '../domain/types';
+import { installmentStatus, savingsBalance } from '../domain/finance';
 
 export interface ExcelSummary {
   metrics: Metrics;
@@ -23,6 +23,8 @@ export interface PersonalData {
     savings: SavingsGoal[];
     savingsMoves: SavingsMove[];
     fixed: FixedExpense[];
+    cards: Card[];
+    installments: Installment[];
   };
 }
 
@@ -115,15 +117,16 @@ export function buildActivitiesWorkbook(tasks: Task[], ctx: RecordContext, summa
   const fin = personal?.finance;
   if (fin) {
     const catName = (id: string | null) => (id ? fin.categories.find((c) => c.id === id)?.name ?? '' : '');
+    const cardName = (id: string | null) => (id ? fin.cards.find((c) => c.id === id)?.name ?? '' : '');
     sheets.push({
       name: 'Movimientos',
       header: true,
-      widths: [12, 10, 26, 14, 40, 12],
+      widths: [12, 10, 26, 14, 40, 18, 12],
       rows: [
-        ['Fecha', 'Tipo', 'Categoría', 'Monto', 'Nota', 'Gasto fijo'],
+        ['Fecha', 'Tipo', 'Categoría', 'Monto', 'Concepto', 'Tarjeta', 'Recurrente'],
         ...[...fin.transactions]
           .sort((a, b) => a.date.localeCompare(b.date))
-          .map((t) => [{ date: t.date }, t.kind === 'income' ? 'Ingreso' : 'Gasto', catName(t.categoryId), { money: t.kind === 'income' ? t.amount : -t.amount }, t.note, t.fixedId ? 'Sí' : ''] as CellValue[]),
+          .map((t) => [{ date: t.date }, t.kind === 'income' ? 'Ingreso' : 'Gasto', catName(t.categoryId), { money: t.kind === 'income' ? t.amount : -t.amount }, t.note, t.kind === 'expense' ? cardName(t.cardId) || 'Efectivo o débito' : '', t.fixedId ? 'Sí' : ''] as CellValue[]),
       ],
     });
     sheets.push({
@@ -136,13 +139,31 @@ export function buildActivitiesWorkbook(tasks: Task[], ctx: RecordContext, summa
       ],
     });
     sheets.push({
-      name: 'Gastos fijos',
+      name: 'Recurrentes',
       header: true,
-      widths: [28, 14, 10, 26, 10],
+      widths: [28, 12, 14, 10, 26, 18, 10],
       rows: [
-        ['Gasto fijo', 'Monto mensual', 'Día de pago', 'Categoría', 'Activo'],
-        ...fin.fixed.map((f) => [f.name, { money: f.amount }, f.day, catName(f.categoryId), f.active] as CellValue[]),
+        ['Concepto', 'Tipo', 'Monto mensual', 'Día', 'Categoría', 'Tarjeta', 'Activo'],
+        ...fin.fixed.map((f) => [f.name, f.kind === 'income' ? 'Ingreso' : 'Cargo', { money: f.amount }, f.day, catName(f.categoryId), cardName(f.cardId), f.active] as CellValue[]),
       ],
+    });
+    sheets.push({
+      name: 'Meses sin intereses',
+      header: true,
+      widths: [28, 14, 8, 12, 12, 14, 14, 18],
+      rows: [
+        ['Compra', 'Mensualidad', 'Meses', 'Primer cargo', 'Va en', 'Por pagar', 'Último cargo', 'Tarjeta'],
+        ...fin.installments.map((i) => {
+          const st = installmentStatus(i, personal!.today);
+          return [i.name, { money: i.monthly }, i.months, { date: i.firstDate }, st.label, { money: st.remainingAmount }, { date: st.lastDate }, cardName(i.cardId)] as CellValue[];
+        }),
+      ],
+    });
+    sheets.push({
+      name: 'Tarjetas',
+      header: true,
+      widths: [24, 12, 14, 10],
+      rows: [['Tarjeta', 'Día de corte', 'Día de pago', 'Activa'], ...fin.cards.map((c) => [c.name, c.cutDay, c.payDay, c.active] as CellValue[])],
     });
   }
 
