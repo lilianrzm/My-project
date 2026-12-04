@@ -1,11 +1,11 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { useData } from '../../state/data';
-import { useFeedback } from '../../state/ui';
+import { useFeedback, useUI } from '../../state/ui';
 import * as repo from '../../db/repo';
 import type { Card, FinanceCategory, FixedExpense, Installment, MoneyKind, SavingsGoal, Transaction } from '../../domain/types';
 import { SWATCHES } from '../../domain/types';
-import { money, parseMoney } from '../../domain/finance';
+import { cardBalance, money, parseMoney } from '../../domain/finance';
 import { errorMessage } from '../../hooks/useTaskActions';
 import { Modal } from '../../components/ui';
 import { ColorPicker } from '../Projects';
@@ -746,6 +746,7 @@ export function CardsManager({ open, onClose }: { open: boolean; onClose: () => 
   const { cards, settings } = useData();
   const { toast, confirm } = useFeedback();
   const [editing, setEditing] = useState<Card | 'new' | null>(null);
+  const [balanceFor, setBalanceFor] = useState<{ card: Card; mode: 'set' | 'pay' } | null>(null);
   const [cut, setCut] = useState(String(settings.financeCutDay));
   useEffect(() => setCut(String(settings.financeCutDay)), [settings.financeCutDay]);
 
@@ -785,8 +786,17 @@ export function CardsManager({ open, onClose }: { open: boolean; onClose: () => 
                   · corte el {c.cutDay} · pago el {c.payDay}
                   {settings.defaultCardId === c.id ? ' · predeterminada' : ''}
                 </span>
+                <CardBalanceLine card={c} />
               </span>
               <div className="manage-actions">
+                <button type="button" className="btn btn-link btn-sm" onClick={() => setBalanceFor({ card: c, mode: 'set' })}>
+                  {c.balance === null ? 'Capturar saldo' : 'Actualizar saldo'}
+                </button>
+                {c.balance !== null && (
+                  <button type="button" className="btn btn-link btn-sm" onClick={() => setBalanceFor({ card: c, mode: 'pay' })}>
+                    Registrar pago
+                  </button>
+                )}
                 {settings.defaultCardId !== c.id && c.active && (
                   <button type="button" className="btn btn-link btn-sm" onClick={() => void repo.saveSettings({ defaultCardId: c.id })}>
                     Usar por defecto
@@ -813,6 +823,7 @@ export function CardsManager({ open, onClose }: { open: boolean; onClose: () => 
         </div>
       </div>
       <CardForm value={editing} onClose={() => setEditing(null)} />
+      <CardBalanceForm value={balanceFor} onClose={() => setBalanceFor(null)} />
     </Modal>
   );
 }
@@ -826,6 +837,7 @@ function CardForm({ value, onClose }: { value: Card | 'new' | null; onClose: () 
   const [payDay, setPayDay] = useState('1');
   const [color, setColor] = useState(SWATCHES[5].value);
   const [active, setActive] = useState(true);
+  const [limit, setLimit] = useState('');
   const [error, setError] = useState('');
   useEffect(() => {
     if (!value) return;
@@ -834,6 +846,7 @@ function CardForm({ value, onClose }: { value: Card | 'new' | null; onClose: () 
     setPayDay(String(c?.payDay ?? 1));
     setColor(c?.color ?? SWATCHES[(cards.length * 2 + 5) % SWATCHES.length].value);
     setActive(c?.active ?? true);
+    setLimit(c?.creditLimit ? centsToInput(c.creditLimit) : '');
     setError('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
@@ -842,8 +855,10 @@ function CardForm({ value, onClose }: { value: Card | 'new' | null; onClose: () 
     const cd = Number(cutDay);
     const pd = Number(payDay);
     if (!Number.isInteger(cd) || cd < 1 || cd > 31 || !Number.isInteger(pd) || pd < 1 || pd > 31) return setError('Los días deben estar entre 1 y 31.');
+    const lim = limit.trim() ? parseMoney(limit) : 0;
+    if (lim === null) return setError('Escribe un límite de crédito válido o déjalo vacío.');
     try {
-      await repo.saveCard({ ...(c ?? {}), name: name.trim(), cutDay: cd, payDay: pd, color, active });
+      await repo.saveCard({ ...(c ?? {}), name: name.trim(), cutDay: cd, payDay: pd, color, active, creditLimit: lim });
       toast({ message: c ? 'Tarjeta actualizada' : 'Tarjeta agregada', tone: 'success' });
       onClose();
     } catch (e) {
@@ -874,6 +889,10 @@ function CardForm({ value, onClose }: { value: Card | 'new' | null; onClose: () 
           </label>
         </div>
         <p className="hint">Si el día de pago es menor que el de corte, se entiende que cae en el mes siguiente al corte.</p>
+        <label className="field">
+          <span className="field-label">Límite de crédito (opcional)</span>
+          <MoneyInput value={limit} onChange={setLimit} />
+        </label>
         <fieldset className="field">
           <legend className="field-label">Color</legend>
           <ColorPicker value={color} onChange={setColor} />
@@ -882,6 +901,89 @@ function CardForm({ value, onClose }: { value: Card | 'new' | null; onClose: () 
           <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
           <span className="switch-track" aria-hidden="true" />
           Activa
+        </label>
+        {error && (
+          <p className="field-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="row-end">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn btn-primary">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+
+function CardBalanceLine({ card }: { card: Card }) {
+  const { transactions } = useData();
+  const { today } = useUI();
+  const b = cardBalance(card, transactions, today);
+  if (!b && !card.creditLimit) return null;
+  return (
+    <span className="card-balance-line small">
+      {b ? <>Saldo {money(b.estimated)}</> : <span className="muted">Sin saldo capturado</span>}
+      {card.creditLimit > 0 && <> · límite {money(card.creditLimit)}</>}
+      {b && b.available !== null && <> · disponible <strong className={b.available < 0 ? 'text-danger' : ''}>{money(b.available)}</strong></>}
+    </span>
+  );
+}
+
+export function CardBalanceForm({ value, onClose }: { value: { card: Card; mode: 'set' | 'pay' } | null; onClose: () => void }) {
+  const { today } = useUI();
+  const { toast } = useFeedback();
+  const [amount, setAmount] = useState('');
+  const [date, setDate] = useState(today);
+  const [error, setError] = useState('');
+  const open = !!value;
+  const key = value ? `${value.card.id}${value.mode}` : '';
+  const [lastKey, setLastKey] = useState('');
+  if (key && key !== lastKey) {
+    setLastKey(key);
+    setAmount('');
+    setDate(today);
+    setError('');
+  }
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!value) return;
+    const isZero = amount.trim() === '0' || amount.trim() === '0.00';
+    const c = isZero ? 0 : parseMoney(amount);
+    if (c === null) return setError('Escribe un monto válido.');
+    try {
+      if (value.mode === 'set') {
+        await repo.setCardBalance(value.card.id, c, date);
+        toast({ message: `Saldo de ${value.card.name} actualizado: ${money(c)}`, tone: 'success' });
+      } else {
+        const next = await repo.registerCardPayment(value.card.id, c, date);
+        toast({ message: `Pago de ${money(c)} registrado · nuevo saldo ${money(next)}`, tone: 'success' });
+      }
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+  return (
+    <Modal open={open} onClose={onClose} title={value ? (value.mode === 'set' ? `Saldo de ${value.card.name}` : `Pago a ${value.card.name}`) : ''} size="sm">
+      <form className="form" onSubmit={(e) => void submit(e)}>
+        <p className="hint">
+          {value?.mode === 'set'
+            ? 'Escribe lo que debes según tu banco hoy (o a la fecha indicada). Los gastos que registres con esta tarjeta después se irán sumando.'
+            : 'El pago reduce el saldo de la tarjeta. No cuenta como gasto: tus compras ya se contaron al registrarlas.'}
+        </p>
+        <label className="field">
+          <span className="field-label">{value?.mode === 'set' ? 'Saldo actual' : 'Monto del pago'}</span>
+          <MoneyInput value={amount} onChange={(v) => (setAmount(v), setError(''))} autoFocus big />
+        </label>
+        <label className="field">
+          <span className="field-label">Fecha</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         {error && (
           <p className="field-error" role="alert">

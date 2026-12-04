@@ -26,6 +26,33 @@ Aplicación personal de tareas, proyectos y planificación diaria, diseñada pri
 
 ---
 
+## Versión 3.3: hoja del periodo como tu Excel y saldos de tarjetas
+
+**Finanzas → Periodo** ahora es una hoja con el mismo orden que tu Excel:
+
+1. **Mini calendarios** de los dos meses del periodo y el **Resumen del periodo**:
+   - Presupuesto (ingresos, incluidos los por recibir)
+   - Gastos fijos (recurrentes + mensualidades)
+   - Presupuesto disponible = presupuesto − gastos fijos
+   - Gastos variables
+   - **Ahorro del periodo** = disponible − variables
+   - **Ahorro acumulado**: la suma del ahorro de todos tus periodos
+2. **Cargos recurrentes** (Día · Monto · Concepto · TDC) con su casilla para registrarlos, y las mensualidades a meses con «13 de 24». Al lado, **Ingresos**, con la casilla para marcarlos como recibidos.
+3. **Gastos variables** (Día · Monto · Categoría · Concepto · TDC) con una **fila de captura rápida** al final, como escribir en la siguiente fila del Excel. Enter la guarda, y tocar una fila la abre para editarla o eliminarla.
+4. **Por tarjeta**: lo cargado en el periodo, el corte, cuándo se paga, el **saldo actual** y el **disponible**.
+5. **Meses sin intereses** (concentrado con lo que falta por pagar) y **Guía de gasto** (Presupuesto · Gastado · Queda).
+
+En teléfono, las tablas se desplazan de lado dentro de su recuadro.
+
+**Saldos de tarjetas.** En cada tarjeta puedes indicar su **límite de crédito**.
+- **Capturar saldo**: escribe lo que debes según tu banco. Desde esa fecha, los gastos que registres con la tarjeta se van sumando al saldo estimado.
+- **Pago**: baja el saldo. No cuenta como gasto, porque tus compras ya se contaron al registrarlas.
+- **Disponible** = límite − saldo estimado.
+
+Estos datos también aparecen en *Tarjetas* y en la hoja «Tarjetas» del Excel.
+
+Base de datos v6: a cada tarjeta se le agregan límite, saldo y fecha del saldo. No se borra nada.
+
 ## Versión 3.2: Finanzas por periodo de corte, tarjetas y proyección
 
 Pensado para quien paga casi todo con tarjeta (basado en el control en Excel “Junio–Julio”, “Julio–Agosto”…):

@@ -471,3 +471,82 @@ export function statementsForPeriod(cards: Card[], p: { start: ISODate; end: ISO
   }
   return out.sort((a, b) => a.cut.localeCompare(b.cut));
 }
+
+/* ---------- Saldos de tarjetas ---------- */
+
+export interface CardBalance {
+  /** Saldo que capturaste (según tu banco). */
+  base: number;
+  since: ISODate;
+  /** Gastos con la tarjeta registrados después de esa fecha (hasta hoy). */
+  charges: number;
+  /** Saldo estimado hoy = saldo capturado + gastos registrados después. */
+  estimated: number;
+  /** Límite − saldo estimado (null si no indicaste límite). */
+  available: number | null;
+}
+
+/**
+ * Saldo estimado de una tarjeta: el saldo que capturaste más los gastos que registraste
+ * con ella DESPUÉS de esa fecha y hasta hoy. Los pagos a la tarjeta se registran
+ * actualizando el saldo (quedan como nuevo saldo con su fecha).
+ * Los cargos recurrentes y mensualidades solo cuentan cuando los registras como movimiento.
+ */
+export function cardBalance(card: Card, tx: Transaction[], today: ISODate): CardBalance | null {
+  if (card.balance === null || card.balance === undefined || !card.balanceDate) return null;
+  const charges = tx
+    .filter((t) => t.kind === 'expense' && t.cardId === card.id && t.date > card.balanceDate! && t.date <= today)
+    .reduce((n, t) => n + t.amount, 0);
+  const estimated = card.balance + charges;
+  return {
+    base: card.balance,
+    since: card.balanceDate,
+    charges,
+    estimated,
+    available: card.creditLimit > 0 ? card.creditLimit - estimated : null,
+  };
+}
+
+/* ---------- Hoja del periodo (como el control en Excel) ---------- */
+
+/**
+ * Como en la hoja de Excel:
+ *   Presupuesto            = ingresos del periodo (registrados + fijos por recibir)
+ *   Gastos fijos           = cargos recurrentes + mensualidades de meses sin intereses
+ *   Presupuesto disponible = Presupuesto − Gastos fijos
+ *   Ahorro del periodo     = Presupuesto disponible − Gastos variables
+ *   Ahorro acumulado       = suma del ahorro de todos los periodos hasta este
+ *                            (en periodos pasados solo cuentan los ingresos registrados)
+ * Lo que mandas a apartados es un destino de tu ahorro: no se resta aquí.
+ */
+export interface SheetTotals {
+  budget: number;
+  fixed: number;
+  available: number;
+  variable: number;
+  savings: number;
+}
+
+export function sheetTotals(s: PeriodSummary, includeExpected = true): SheetTotals {
+  const budget = s.income + (includeExpected ? s.incomeExpected : 0);
+  const fixed = s.fixed + s.installments;
+  return { budget, fixed, available: budget - fixed, variable: s.variable, savings: budget - fixed - s.variable };
+}
+
+export function accumulatedSavings(
+  current: Period,
+  cutDay: number,
+  data: { tx: Transaction[]; fixed: FixedExpense[]; installments: Installment[]; moves: SavingsMove[] },
+  today: ISODate,
+): number {
+  const first = data.tx.reduce<ISODate | null>((m, t) => (m === null || t.date < m ? t.date : m), null);
+  if (!first || first > current.end) return sheetTotals(periodSummary(current, data)).savings;
+  let p = periodFor(first, cutDay);
+  let total = 0;
+  for (let i = 0; i < 240 && p.start <= current.start; i++) {
+    const isPast = p.end < today;
+    total += sheetTotals(periodSummary(p, data), !isPast).savings;
+    p = shiftPeriod(p, 1, cutDay);
+  }
+  return total;
+}

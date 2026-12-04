@@ -491,6 +491,11 @@ export interface Card {
   cutDay: number;
   /** Día límite de pago (1–31). Si es menor o igual que el corte, cae en el mes siguiente. */
   payDay: number;
+  /** Límite de crédito en centavos (0 = no indicado). */
+  creditLimit: number;
+  /** Saldo (lo que debes) según tu banco, en centavos, a la fecha `balanceDate`. null = no indicado. */
+  balance: number | null;
+  balanceDate: ISODate | null;
   active: boolean;
   order: number;
   createdAt: Timestamp;

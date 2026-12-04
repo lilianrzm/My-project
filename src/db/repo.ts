@@ -1165,3 +1165,33 @@ export async function deleteInstallment(id: string): Promise<Installment | null>
 export async function restoreInstallment(i: Installment): Promise<void> {
   await db.installments.put(i);
 }
+
+/* ---------- Saldos de tarjetas ---------- */
+
+/** Captura el saldo que te muestra tu banco (lo que debes) a una fecha. */
+export async function setCardBalance(id: string, balance: number, date: string): Promise<void> {
+  await db.transaction('rw', db.cards, async () => {
+    const c = await db.cards.get(id);
+    if (!c) throw new Error('La tarjeta ya no existe.');
+    await db.cards.put(normalizeCard({ ...c, balance: Math.round(balance), balanceDate: date, updatedAt: nowTs() }));
+  });
+}
+
+/**
+ * Registra un pago a la tarjeta: el nuevo saldo = saldo estimado a esa fecha − pago.
+ * No es un gasto (los gastos ya se contaron al hacer cada compra).
+ */
+export async function registerCardPayment(id: string, amount: number, date: string): Promise<number> {
+  return db.transaction('rw', [db.cards, db.transactions], async () => {
+    const c = await db.cards.get(id);
+    if (!c) throw new Error('La tarjeta ya no existe.');
+    if (c.balance === null || c.balance === undefined || !c.balanceDate) throw new Error('Primero captura el saldo actual de la tarjeta.');
+    if (date < c.balanceDate) throw new Error('La fecha del pago no puede ser anterior a la del último saldo capturado.');
+    const charges = (await db.transactions.where('cardId').equals(id).toArray())
+      .filter((t) => t.kind === 'expense' && t.date > c.balanceDate! && t.date <= date)
+      .reduce((n, t) => n + t.amount, 0);
+    const next = c.balance + charges - Math.round(amount);
+    await db.cards.put(normalizeCard({ ...c, balance: next, balanceDate: date, updatedAt: nowTs() }));
+    return next;
+  });
+}

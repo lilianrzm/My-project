@@ -3248,3 +3248,234 @@
 .proj-tools .group-title {
   margin: 0;
 }
+
+/* ---------- Finanzas 3.3: hoja del periodo (orden del Excel) ---------- */
+.fin-sheet {
+  display: grid;
+  gap: 14px;
+}
+.sheet-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.sheet-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .sheet-top,
+  .sheet-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sheet-box {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+.sheet-cal {
+  padding: 10px;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-3);
+  border-bottom: 1px solid var(--border-strong);
+  padding-right: 8px;
+}
+.sheet-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: var(--surface-3);
+  border-bottom: 1px solid var(--border-strong);
+  padding: 8px 12px;
+}
+.sheet-head .sheet-title {
+  border-bottom: 0;
+}
+.sheet-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.sheet-table th,
+.sheet-table td {
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.sheet-table th:last-child,
+.sheet-table td:last-child {
+  border-right: 0;
+}
+.sheet-table thead th {
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: var(--fs-xs);
+}
+.sheet-table .num {
+  text-align: right;
+}
+.sheet-table tfoot th,
+.sheet-table tfoot td {
+  font-weight: 700;
+  background: var(--surface-2);
+  border-bottom: 0;
+  border-top: 2px solid var(--border-strong);
+}
+.sheet-table tfoot td.small {
+  font-weight: 400;
+}
+.sheet-table tbody tr.is-clickable {
+  cursor: pointer;
+}
+.sheet-table tbody tr.is-clickable:hover,
+.sheet-table tbody tr.is-clickable:focus-visible {
+  background: var(--row-hover);
+  outline: none;
+}
+.sheet-table tr.is-msi td,
+.sheet-table tr.is-expected td {
+  color: var(--text-2);
+}
+.sheet-table tr.is-overdue td:first-child {
+  color: var(--c-danger);
+  font-weight: 600;
+}
+.sheet-table tr.is-over td {
+  background: var(--c-danger-soft);
+}
+.sheet-table tr.is-near td {
+  background: var(--highlight-soft);
+}
+.sheet-table td.cell-action {
+  width: 36px;
+  text-align: center;
+}
+.sheet-table td.cell-actions {
+  white-space: nowrap;
+}
+.sheet-kv th {
+  font-weight: 500;
+  border-right: 0;
+}
+.sheet-kv td {
+  font-size: var(--fs-base);
+}
+.sheet-kv tr.sub th,
+.sheet-kv tr.sub td {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  padding-left: 22px;
+}
+.sheet-kv tr.strong th,
+.sheet-kv tr.strong td {
+  font-weight: 700;
+  background: var(--surface-2);
+}
+.sheet-kv tr.total th,
+.sheet-kv tr.total td {
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.sheet-kv tr.is-negative td {
+  color: var(--c-danger);
+}
+.sheet-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  color: white;
+}
+.sheet-check.is-on {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+.sheet-table tr.quick-row td {
+  background: var(--surface-2);
+  padding: 4px;
+}
+.fin-sheet .quick-row input:not([type='checkbox']):not([type='radio']),
+.fin-sheet .quick-row select {
+  width: 100%;
+  min-width: 96px;
+  min-height: 0;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background-color: var(--surface);
+  color: var(--text);
+  font-size: 1rem; /* 16px: evita el zoom de Safari */
+}
+.fin-sheet .quick-row select {
+  padding-right: 28px;
+  background-position: right 8px center;
+}
+.fin-sheet .quick-row input[type='date'] {
+  min-width: 140px;
+}
+.fin-sheet .quick-row input.num {
+  text-align: right;
+}
+.quick-row td.quick-last {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.card-balance-line {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-2);
+}
+/* Mini calendarios compactos, lado a lado, como en la hoja */
+.sheet-cal .pcal-months {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--sp-4);
+}
+.sheet-cal .pcal-grid {
+  gap: 2px;
+}
+.sheet-cal .pcal-day {
+  aspect-ratio: auto;
+  min-height: 30px;
+  font-size: var(--fs-xs);
+  border-radius: 6px;
+}
+.sheet-cal .pcal-title {
+  font-size: var(--fs-sm);
+}
+@media (max-width: 900px) {
+  .sheet-top .sheet-cal {
+    order: 2;
+  }
+}

@@ -4,7 +4,7 @@ import type { Metrics } from '../domain/analytics';
 import { localDateOf } from '../domain/selectors';
 import { bestHabitStreak, goalProgress, habitRate, habitStreak, logSet } from '../domain/personal';
 import type { Card, Installment, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, SavingsGoal, SavingsMove, Task, Transaction } from '../domain/types';
-import { installmentStatus, savingsBalance } from '../domain/finance';
+import { cardBalance, installmentStatus, savingsBalance } from '../domain/finance';
 
 export interface ExcelSummary {
   metrics: Metrics;
@@ -162,8 +162,24 @@ export function buildActivitiesWorkbook(tasks: Task[], ctx: RecordContext, summa
     sheets.push({
       name: 'Tarjetas',
       header: true,
-      widths: [24, 12, 14, 10],
-      rows: [['Tarjeta', 'Día de corte', 'Día de pago', 'Activa'], ...fin.cards.map((c) => [c.name, c.cutDay, c.payDay, c.active] as CellValue[])],
+      widths: [24, 12, 14, 16, 16, 14, 18, 16, 10],
+      rows: [
+        ['Tarjeta', 'Día de corte', 'Día de pago', 'Límite de crédito', 'Saldo capturado', 'Saldo al', 'Saldo estimado hoy', 'Disponible', 'Activa'],
+        ...fin.cards.map((c) => {
+          const b = cardBalance(c, fin.transactions, personal!.today);
+          return [
+            c.name,
+            c.cutDay,
+            c.payDay,
+            c.creditLimit ? { money: c.creditLimit } : null,
+            c.balance !== null ? { money: c.balance } : null,
+            c.balanceDate ? { date: c.balanceDate } : null,
+            b ? { money: b.estimated } : null,
+            b && b.available !== null ? { money: b.available } : null,
+            c.active,
+          ] as CellValue[];
+        }),
+      ],
     });
   }
 

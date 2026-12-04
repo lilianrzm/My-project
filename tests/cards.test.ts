@@ -14,6 +14,8 @@ import {
   shiftPeriod,
   statementFor,
   statementsPayableIn,
+  sheetTotals,
+  accumulatedSavings,
 } from '../src/domain/finance';
 import type { Card } from '../src/domain/types';
 
@@ -23,7 +25,7 @@ beforeEach(async () => {
   await repo.initDatabase();
 });
 
-const card = (o: Partial<Card> = {}): Card => ({ id: 'c788', name: 'Classica 788', color: '#9DBBE8', cutDay: 11, payDay: 1, active: true, order: 0, createdAt: '', updatedAt: '', ...o });
+const card = (o: Partial<Card> = {}): Card => ({ id: 'c788', name: 'Classica 788', color: '#9DBBE8', cutDay: 11, payDay: 1, creditLimit: 0, balance: null, balanceDate: null, active: true, order: 0, createdAt: '', updatedAt: '', ...o });
 
 describe('periodos de corte', () => {
   it('corte 11: “Noviembre–Diciembre” = 11 nov → 10 dic', () => {
@@ -143,5 +145,42 @@ describe('estado de cuenta del periodo', () => {
     expect(sts.find((s) => s.card.id === a.id)!.cut).toBe('2026-12-11');
     expect(sts.find((s) => s.card.id === b.id)!.cut).toBe('2026-12-14');
     expect(sts.find((s) => s.card.id === a.id)!.pay).toBe('2027-01-01');
+  });
+});
+
+describe('saldos de tarjetas', () => {
+  it('saldo estimado = saldo capturado + gastos posteriores; un pago lo reduce', async () => {
+    const { cardBalance } = await import('../src/domain/finance');
+    const c = await repo.saveCard({ name: '788', cutDay: 11, payDay: 1, creditLimit: 2000000 });
+    await repo.setCardBalance(c.id, 1164841, '2026-12-01');
+    await repo.addTransaction({ kind: 'expense', amount: 47000, date: '2026-11-30', cardId: c.id }); // antes: ya incluido
+    await repo.addTransaction({ kind: 'expense', amount: 10000, date: '2026-12-02', cardId: c.id });
+    await repo.addTransaction({ kind: 'expense', amount: 5000, date: '2026-12-03' }); // otra forma de pago
+    let b = cardBalance((await db.cards.get(c.id))!, await db.transactions.toArray(), '2026-12-04')!;
+    expect(b).toMatchObject({ charges: 10000, estimated: 1174841, available: 2000000 - 1174841 });
+    const next = await repo.registerCardPayment(c.id, 600000, '2026-12-04');
+    expect(next).toBe(574841);
+    b = cardBalance((await db.cards.get(c.id))!, await db.transactions.toArray(), '2026-12-04')!;
+    expect(b.estimated).toBe(574841);
+    await expect(repo.registerCardPayment(c.id, 100, '2026-11-01')).rejects.toThrow(/anterior/);
+  });
+});
+
+describe('hoja del periodo (fórmulas del Excel)', () => {
+  it('presupuesto, gastos fijos, disponible, ahorro del periodo y acumulado', async () => {
+    const inc = await repo.saveFixed({ name: 'Sueldo', amount: 2000000, day: 15, kind: 'income', categoryId: null, cardId: null });
+    await repo.saveFixed({ name: 'Internet', amount: 49900, day: 20, kind: 'expense', categoryId: null, cardId: null });
+    const nov = periodFor('2026-11-20', 11);
+    const dec = shiftPeriod(nov, 1, 11);
+    await repo.payFixed(inc.id, nov, '2026-11-15');
+    await repo.addTransaction({ kind: 'expense', amount: 100000, date: '2026-11-25', categoryId: null, note: 'Súper', cardId: null });
+    await repo.payFixed(inc.id, dec, '2026-12-15');
+    await repo.addTransaction({ kind: 'expense', amount: 50000, date: '2026-12-20', categoryId: null, note: 'Cena', cardId: null });
+    const data = { tx: await db.transactions.toArray(), fixed: await db.fixedExpenses.toArray(), installments: [], moves: [] };
+    const t = sheetTotals(periodSummary(nov, data));
+    expect(t).toEqual({ budget: 2000000, fixed: 49900, available: 1950100, variable: 100000, savings: 1850100 });
+    // Diciembre: 20,000 − 499 − 500 = 19,001; acumulado = 18,501 + 19,001
+    expect(sheetTotals(periodSummary(dec, data)).savings).toBe(1900100);
+    expect(accumulatedSavings(dec, 11, data, '2026-12-25')).toBe(1850100 + 1900100);
   });
 });

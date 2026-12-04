@@ -462,54 +462,83 @@ await page.click('.modal button:has-text("Nueva tarjeta")');
 await page.fill('.modal input[placeholder^="Ej. Classica"]', 'Classica 788');
 await page.locator('.modal input[inputmode=numeric]').nth(-2).fill('11');
 await page.locator('.modal input[inputmode=numeric]').nth(-1).fill('1');
+await page.locator('.modal:has-text("Nueva tarjeta") .money-input input').fill('50,000');
 await page.click('.modal:has-text("Nueva tarjeta") button[type=submit]');
 await page.waitForTimeout(300);
 await page.click('.modal button:has-text("Usar por defecto")');
 await page.waitForTimeout(200);
 ok((await page.locator('.modal .manage-item:has-text("Classica 788")').innerText()).includes('predeterminada'), 'agregar una tarjeta con corte y pago');
-await page.click('.modal button:has-text("Listo")');
 // Ingreso
-await page.click('button:has-text("Registrar ingreso")');
+ok((await page.locator('.modal .manage-item:has-text("Classica 788")').innerText()).includes('límite $50,000.00'), 'la tarjeta guarda su límite de crédito');
+await page.click('.modal button:has-text("Listo")');
+await page.waitForSelector('.fin-sheet');
+ok((await page.locator('.sheet-title').allInnerTexts()).map((t) => t.toLowerCase()).join('|').includes('cargos recurrentes|ingresos|gastos variables|por tarjeta'), 'la hoja del periodo sigue el orden del Excel');
+// Ingreso
+await page.click('button:has-text("+ Ingreso extra")');
 await page.fill('.modal .money-input input', '20,000');
 await page.click('.modal .area-chip:has-text("Sueldo")');
+ok(await page.locator('.modal [aria-checked=true]:has-text("Ingreso")').count() >= 1, 'ingreso extra abre como ingreso');
 await page.click('.modal button[type=submit]');
 await page.waitForTimeout(300);
 // Gastos (con tarjeta por defecto y “registrar otro”)
-await page.click('button:has-text("Registrar gasto")');
+await page.click('.page-header button:has-text("Registrar")');
 ok(await page.locator('.modal .area-chip[aria-checked=true]:has-text("Classica 788")').waitFor({ timeout: 3000 }).then(() => true, () => false), 'la tarjeta predeterminada se propone al registrar');
 await page.fill('.modal .money-input input', '850.50');
 await page.click('.modal .area-chip:has-text("Comida")');
 await page.fill('.modal input[placeholder^="Ej. Súper"]', 'Súper de la semana');
-await page.click('.modal button:has-text("Guardar y registrar otro")');
-await page.waitForTimeout(200);
-await page.fill('.modal .money-input input', '0.1');
-await page.click('.modal .area-chip:has-text("Comida")');
-await page.click('.modal .area-chip:has-text("Efectivo o débito")');
 await page.click('.modal button[type=submit]');
 await page.waitForTimeout(300);
-ok((await page.locator('.fin-income .fin-tile-value').innerText()).includes('20,000.00'), 'registrar un ingreso');
-ok((await page.locator('.fin-expense .fin-tile-value').innerText()).includes('850.60'), 'gastos variables en centavos exactos ($850.60)');
+// Captura rápida en la fila de la tabla, como en Excel (efectivo, Enter)
+ok((await page.locator('.quick-row select[aria-label="Tarjeta"] option:checked').innerText()) === 'Classica 788', 'la fila rápida propone la tarjeta predeterminada');
+await page.fill('.quick-row input[aria-label="Monto"]', '0.1');
+await page.locator('.quick-row select[aria-label="Categoría"]').selectOption({ label: 'Comida y súper' });
+await page.locator('.quick-row select[aria-label="Tarjeta"]').selectOption({ label: 'Efectivo' });
+await page.fill('.quick-row input[aria-label="Concepto"]', 'Chicle');
+await page.press('.quick-row input[aria-label="Concepto"]', 'Enter');
+await page.waitForTimeout(300);
+ok((await page.locator('.sheet-var tbody tr:has-text("Chicle")').innerText()).includes('Efectivo'), 'agregar un gasto desde la fila rápida (Enter)');
+ok((await page.locator('.quick-row input[aria-label="Monto"]').inputValue()) === '', 'la fila rápida se limpia para el siguiente');
+const sumRow = (label) => page.locator(`.sheet-kv tr:has(th:text-is("${label}")) td`).innerText();
+ok((await sumRow('Presupuesto (ingresos)')).includes('20,000.00'), 'registrar un ingreso');
+ok((await sumRow('Gastos variables')).includes('850.60'), 'gastos variables en centavos exactos ($850.60)');
+ok((await page.locator('.sheet-var tfoot').innerText()).includes('850.60'), 'total de la tabla de gastos variables');
+// Tocar una fila abre la edición
+await page.click('.sheet-var tbody tr:has-text("Chicle")');
+ok(await page.locator('.modal:has-text("Editar movimiento")').isVisible(), 'tocar una fila de la hoja la abre para editar');
+await page.keyboard.press('Escape');
 // Monto inválido
-await page.click('button:has-text("Registrar gasto")');
+await page.click('.page-header button:has-text("Registrar")');
 await page.fill('.modal .money-input input', 'abc');
 await page.click('.modal button[type=submit]');
 ok(await page.locator('.modal .field-error').isVisible(), 'monto inválido muestra error');
 await page.keyboard.press('Escape');
 // Estado de cuenta de la tarjeta (corte el 11 dentro del periodo)
-ok((await page.locator('.statement-head:has-text("Classica 788")').innerText()).includes('850.50'), 'estado de cuenta de la tarjeta suma solo sus cargos');
+const cardRow = () => page.locator('section:has(#sh-cards) tbody tr:has-text("Classica 788")');
+ok((await cardRow().innerText()).includes('850.50'), 'por tarjeta: suma solo sus cargos del periodo');
+// Saldo de la tarjeta y pago
+await cardRow().locator('button:has-text("Capturar saldo")').click();
+await page.fill('.modal .money-input input', '3,000');
+await page.click('.modal button:has-text("Guardar")');
+await page.waitForTimeout(300);
+ok((await cardRow().innerText()).includes('3,000.00') && (await cardRow().innerText()).includes('47,000.00'), 'capturar el saldo: muestra saldo y disponible (límite − saldo)');
+await cardRow().locator('button[aria-label^="Registrar pago"]').click();
+await page.fill('.modal .money-input input', '1000');
+await page.click('.modal button:has-text("Guardar")');
+await page.waitForTimeout(300);
+ok((await cardRow().innerText()).includes('2,000.00') && (await cardRow().innerText()).includes('48,000.00'), 'registrar un pago baja el saldo y sube el disponible');
 ok((await page.locator('.pcal-day.has-cut').count()) >= 1, 'el calendario marca los cortes');
 await page.locator('.pcal-day.has-cut').first().click();
 ok((await page.locator('.pcal-detail').innerText()).includes('Corte Classica 788'), 'tocar un día muestra lo programado');
 // Presupuesto
-await page.click('button:has-text("Categorías y presupuesto")');
+await page.click('button:has-text("Editar presupuesto")');
 const comida = page.locator('.cat-edit').filter({ has: page.locator('input[value="Comida y súper"]') });
 await comida.locator('.money-input input').fill('1000');
 await comida.locator('button:has-text("Guardar")').click();
 await page.waitForTimeout(200);
 await page.click('.modal button:has-text("Listo")');
 await page.waitForTimeout(200);
-const line = page.locator('.budget-line:has-text("Comida y súper")');
-ok((await line.getAttribute('class')).includes('is-near') && (await line.innerText()).includes('quedan'), 'guía de gasto avisa al acercarse al límite (85 %)');
+const line = page.locator('section:has(#sh-guide) tbody tr:has-text("Comida y súper")');
+ok((await line.getAttribute('class')).includes('is-near') && (await line.innerText()).includes('149.40'), 'guía de gasto: presupuesto, gastado y lo que queda (avisa al 85 %)');
 await page.screenshot({ path: `${OUT}/fin-period.png`, fullPage: true });
 // Ahorros
 await page.click('.fin-tabs [role=tab]:has-text("Ahorros")');
@@ -552,10 +581,24 @@ ok((await page.locator('.tx-row:has-text("iPhone") .msi-badge').innerText()) ===
 await page.screenshot({ path: `${OUT}/fin-fixed.png` });
 // Resumen del periodo
 await page.click('.fin-tabs [role=tab]:has-text("Periodo")');
-ok((await page.locator('.fin-tile:has-text("Cargos fijos") .fin-tile-value').innerText()).includes('499.00'), 'el cargo recurrente cuenta en cargos fijos');
-ok((await page.locator('.fin-tile:has-text("Meses sin intereses") .fin-tile-value').innerText()).includes('537.33'), 'la mensualidad cuenta en el periodo');
-ok((await page.locator('.fin-saved .fin-tile-value').innerText()).includes('2,500.00'), 'lo apartado aparece en el periodo');
-ok((await page.locator('.fin-available .fin-tile-value').innerText()).includes('15,613.07'), 'te queda = ingresos − fijos − mensualidades − variables − apartado');
+await page.waitForSelector('.fin-sheet');
+ok((await page.locator('section:has(#sh-rec) tbody tr:has-text("Internet") .sheet-check.is-on').count()) === 1, 'el cargo recurrente aparece registrado en la hoja');
+ok((await page.locator('section:has(#sh-rec) tbody tr:has-text("iPhone")').innerText()).includes('13 de 24'), 'la mensualidad aparece en cargos recurrentes con “13 de 24”');
+ok((await sumRow('Gastos fijos')).includes('1,036.33'), 'gastos fijos = recurrentes + mensualidades');
+ok((await sumRow('Presupuesto disponible')).includes('18,963.67'), 'presupuesto disponible = presupuesto − gastos fijos');
+ok((await sumRow('Ahorro del periodo')).includes('18,113.07'), 'ahorro del periodo = disponible − variables');
+ok((await sumRow('Ahorro acumulado')).includes('18,113.07'), 'ahorro acumulado');
+ok((await page.locator('.sheet-kv').innerText()).includes('2,500.00'), 'lo apartado aparece en el resumen');
+ok((await page.locator('section:has(#sh-msi) tbody tr:has-text("iPhone")').innerText()).includes('5,910.63'), 'concentrado de meses sin intereses con lo que falta por pagar');
+while (await page.locator('.toast-close').count()) await page.locator('.toast-close').first().click();
+await page.setViewportSize({ width: 1180, height: 2200 });
+await page.waitForTimeout(300);
+await page.locator('.fin-sheet').screenshot({ path: `${OUT}/fin-sheet.png` });
+await page.setViewportSize({ width: 390, height: 3600 });
+await page.waitForTimeout(300);
+await page.locator('.fin-sheet').screenshot({ path: `${OUT}/fin-sheet-phone.png` });
+ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'la hoja no desborda la página en teléfono (las tablas se desplazan dentro)');
+await page.setViewportSize({ width: 1180, height: 820 });
 // Proyección
 await page.click('.fin-tabs [role=tab]:has-text("Proyección")');
 ok((await page.locator('.proj-table tbody tr').count()) === 6, 'proyección de 6 periodos');
@@ -593,13 +636,13 @@ await page.goto(BASE + '#/settings');
   ok(['Movimientos', 'Ahorros', 'Recurrentes', 'Meses sin intereses', 'Tarjetas'].every((n) => wb2.includes(`name="${n}"`)), 'Excel incluye movimientos, recurrentes, meses sin intereses y tarjetas');
   const [bk2] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Exportar mis datos")')]);
   const j = JSON.parse(readFileSync(await bk2.path(), 'utf8'));
-  ok(j.formatVersion === 5 && j.data.transactions.length === 4 && j.data.cards.length === 1 && j.data.installments.length === 1, 'respaldo v5 incluye tarjetas y meses sin intereses');
+  ok(j.formatVersion === 5 && j.data.transactions.length === 4 && j.data.cards.length === 1 && j.data.cards[0].balance === 200000 && j.data.cards[0].creditLimit === 5000000 && j.data.installments.length === 1, 'respaldo v5 incluye tarjetas (con saldo y límite) y meses sin intereses');
 }
 // Sin conexión
 await ctx.setOffline(true);
 await page.goto(BASE + '#/finances');
 await page.reload();
-await page.waitForSelector('.fin-tiles', { timeout: 10000 });
+await page.waitForSelector('.fin-sheet', { timeout: 10000 });
 ok(true, 'Finanzas abre sin conexión');
 await ctx.setOffline(false);
 

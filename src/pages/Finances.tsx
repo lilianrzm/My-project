@@ -19,14 +19,13 @@ import {
   projection,
   savingsBalance,
   shiftPeriod,
-  statementsForPeriod,
   statementsPayableIn,
   type FixedStatus,
   type Period,
-  type Statement,
 } from '../domain/finance';
 import { errorMessage } from '../hooks/useTaskActions';
 import { EmptyState, Menu, PageHeader, ProgressBar, Section } from '../components/ui';
+import { PeriodSheet } from './finance/PeriodSheet';
 import {
   CardsManager,
   CategoryEditor,
@@ -65,6 +64,7 @@ export function FinancesPage() {
   const current = periodFor(today, cut);
   const period = offset ? shiftPeriod(current, offset, cut) : current;
   const [tab, setTab] = useState<Tab>('period');
+  const [catsOpen, setCatsOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | { kind: MoneyKind } | null>(null);
   const [cardsOpen, setCardsOpen] = useState(false);
 
@@ -114,7 +114,9 @@ export function FinancesPage() {
         </div>
       </div>
 
-      {tab === 'period' && <PeriodTab period={period} onAdd={(kind) => setEditingTx({ kind })} onCards={() => setCardsOpen(true)} />}
+      {tab === 'period' && (
+        <PeriodSheet key={period.start} period={period} calendar={<PeriodCalendar period={period} />} onEditTx={setEditingTx} onCategories={() => setCatsOpen(true)} onCards={() => setCardsOpen(true)} />
+      )}
       {tab === 'movements' && <MovementsTab period={period} onEdit={setEditingTx} />}
       {tab === 'projection' && <ProjectionTab period={period} />}
       {tab === 'fixed' && <FixedTab period={period} />}
@@ -122,6 +124,7 @@ export function FinancesPage() {
 
       <TransactionForm value={editingTx} defaultDay={defaultDate(period, today)} onClose={() => setEditingTx(null)} />
       <CardsManager open={cardsOpen} onClose={() => setCardsOpen(false)} />
+      <CategoryEditor open={catsOpen} onClose={() => setCatsOpen(false)} />
     </div>
   );
 }
@@ -129,224 +132,6 @@ export function FinancesPage() {
 /* ------------------------------------------------------------------ */
 /* Periodo                                                              */
 /* ------------------------------------------------------------------ */
-
-function PeriodTab({ period, onAdd, onCards }: { period: Period; onAdd: (k: MoneyKind) => void; onCards: () => void }) {
-  const data = useFinanceData();
-  const { finCategories, transactions, fixedExpenses, cards } = useData();
-  const { today } = useUI();
-  const [editCats, setEditCats] = useState(false);
-  const s = periodSummary(period, data);
-  const cut = statementsForPeriod(cards, period, data);
-  const payable = statementsPayableIn(cards, period.start, period.end, data);
-  const pending = fixedStatuses(fixedExpenses, transactions, period, today);
-
-  // Guía de gasto por categoría (presupuesto mensual vs. gastado en el periodo)
-  const lines = useMemo(() => {
-    const spent = new Map<string, number>();
-    for (const t of transactions) {
-      if (t.kind !== 'expense' || !inRange(t.date, period.start, period.end)) continue;
-      spent.set(t.categoryId ?? '__none', (spent.get(t.categoryId ?? '__none') ?? 0) + t.amount);
-    }
-    return finCategories
-      .filter((c) => c.kind === 'expense' && (spent.has(c.id) || (c.budget > 0 && !c.archived)))
-      .map((c) => {
-        const sp = spent.get(c.id) ?? 0;
-        const pct = c.budget > 0 ? Math.round((sp / c.budget) * 100) : null;
-        return { c, spent: sp, pct, state: pct === null ? 'none' : pct > 100 ? 'over' : pct >= 80 ? 'near' : 'ok' };
-      })
-      .sort((a, b) => b.spent - a.spent);
-  }, [finCategories, transactions, period]);
-  const totalBudget = lines.reduce((n, l) => n + l.c.budget, 0);
-
-  return (
-    <>
-      <div className="fin-tiles fin-tiles-period">
-        <div className="fin-tile fin-income">
-          <span className="fin-tile-label">Ingresos</span>
-          <span className="fin-tile-value">{money(s.income + s.incomeExpected)}</span>
-          {s.incomeExpected > 0 && <span className="fin-tile-hint">{money(s.incomeExpected)} por recibir</span>}
-        </div>
-        <div className="fin-tile">
-          <span className="fin-tile-label">Cargos fijos</span>
-          <span className="fin-tile-value">{money(s.fixed)}</span>
-        </div>
-        <div className="fin-tile">
-          <span className="fin-tile-label">Meses sin intereses</span>
-          <span className="fin-tile-value">{money(s.installments)}</span>
-        </div>
-        <div className="fin-tile fin-expense">
-          <span className="fin-tile-label">Gastos variables</span>
-          <span className="fin-tile-value">{money(s.variable)}</span>
-        </div>
-        <div className="fin-tile fin-saved">
-          <span className="fin-tile-label">Apartado</span>
-          <span className="fin-tile-value">{money(s.saved)}</span>
-        </div>
-        <div className={`fin-tile fin-available${s.left < 0 ? ' is-negative' : ''}`}>
-          <span className="fin-tile-label">Te queda</span>
-          <span className="fin-tile-value">{money(s.left)}</span>
-          <span className="fin-tile-hint">ahorro del periodo</span>
-        </div>
-      </div>
-
-      <div className="row-wrap">
-        <button type="button" className="btn btn-quiet" onClick={() => onAdd('expense')}>
-          Registrar gasto
-        </button>
-        <button type="button" className="btn btn-quiet" onClick={() => onAdd('income')}>
-          Registrar ingreso
-        </button>
-      </div>
-
-      <div className="period-grid">
-        <section className="card" aria-labelledby="pc-title">
-          <h2 id="pc-title" className="card-title">
-            Calendario del periodo
-          </h2>
-          <PeriodCalendar period={period} />
-        </section>
-
-        <div className="period-side">
-          <section className="card" aria-labelledby="st-title">
-            <div className="card-head">
-              <h2 id="st-title" className="card-title">
-                Tarjetas
-              </h2>
-              <button type="button" className="btn btn-link btn-sm" onClick={onCards}>
-                {cards.length ? 'Editar' : 'Agregar tarjetas'}
-              </button>
-            </div>
-            {cards.length === 0 ? (
-              <p className="muted small">Agrega tus tarjetas con su día de corte y de pago para ver cuánto pagarás en cada estado de cuenta.</p>
-            ) : (
-              <>
-                {cut.length > 0 && <p className="group-title">Lo que llevas cargado en este periodo</p>}
-                <ul className="statement-list">
-                  {cut.map((st) => (
-                    <StatementItem key={`${st.card.id}${st.cut}`} st={st} />
-                  ))}
-                </ul>
-                {payable.length > 0 && <p className="group-title">Pagos que vencen en este periodo</p>}
-                <ul className="statement-list">
-                  {payable.map((st) => (
-                    <li key={`p${st.card.id}${st.cut}`} className="statement-pay">
-                      <span className="card-swatch" style={{ background: st.card.color }} aria-hidden="true" />
-                      <span className="tx-main">
-                        <span className="tx-title">{st.card.name}</span>
-                        <span className="tx-sub">
-                          corte {formatDayMonth(st.cut)} · paga antes del {formatDayMonth(st.pay)}
-                          {st.pay < today ? ' · fecha pasada' : ''}
-                        </span>
-                      </span>
-                      <span className="tx-amount">{money(st.total)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </section>
-
-          {pending.length > 0 && (
-            <section className="card" aria-labelledby="rec-title">
-              <h2 id="rec-title" className="card-title">
-                Recurrentes del periodo
-              </h2>
-              <ul className="fin-list">
-                {pending.map((p) => (
-                  <FixedRow key={p.fixed.id} status={p} period={period} compact />
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-      </div>
-
-      <Section
-        title="Guía de gasto del periodo"
-        actions={
-          <button type="button" className="btn btn-link btn-sm" onClick={() => setEditCats(true)}>
-            Categorías y presupuesto
-          </button>
-        }
-      >
-        {lines.length === 0 ? (
-          <p className="muted small pad">Aún no hay gastos en este periodo. Define un presupuesto por categoría para ver cuánto te queda.</p>
-        ) : (
-          <div className="card budget-card">
-            {totalBudget > 0 && (
-              <p className="budget-total">
-                {money(lines.filter((l) => l.c.budget > 0).reduce((n, l) => n + l.spent, 0))} de {money(totalBudget)} presupuestados
-              </p>
-            )}
-            <ul className="budget-list">
-              {lines.map((l) => (
-                <li key={l.c.id} className={`budget-line is-${l.state}`} style={{ '--c': l.c.color } as CSSProperties}>
-                  <div className="budget-top">
-                    <span className="budget-name">
-                      <span className="dot" style={{ background: l.c.color }} aria-hidden="true" /> {l.c.name}
-                    </span>
-                    <span className="budget-amount">
-                      {money(l.spent)}
-                      {l.c.budget > 0 && <span className="muted"> / {money(l.c.budget, true)}</span>}
-                    </span>
-                  </div>
-                  {l.c.budget > 0 && (
-                    <>
-                      <div className="budget-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, l.pct!)} aria-label={`${l.c.name}: ${l.pct}% del presupuesto`}>
-                        <span style={{ width: `${Math.min(100, l.pct!)}%` }} />
-                      </div>
-                      <span className="budget-note">
-                        {l.state === 'over'
-                          ? `Te pasaste por ${money(l.spent - l.c.budget)}`
-                          : l.state === 'near'
-                            ? `Cerca del límite · quedan ${money(l.c.budget - l.spent)}`
-                            : `Quedan ${money(l.c.budget - l.spent)}`}
-                      </span>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </Section>
-      <CategoryEditor open={editCats} onClose={() => setEditCats(false)} />
-    </>
-  );
-}
-
-function StatementItem({ st }: { st: Statement }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <li className="statement">
-      <button type="button" className="statement-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <span className="card-swatch" style={{ background: st.card.color }} aria-hidden="true" />
-        <span className="tx-main">
-          <span className="tx-title">{st.card.name}</span>
-          <span className="tx-sub">
-            corta el {formatDayMonth(st.cut)} · se paga antes del {formatDayMonth(st.pay)}
-          </span>
-        </span>
-        <span className="tx-amount">{money(st.total)}</span>
-      </button>
-      {open && (
-        <ul className="statement-lines">
-          {st.lines.length === 0 && <li className="muted small">Sin cargos registrados.</li>}
-          {st.lines.map((l, i) => (
-            <li key={i}>
-              <span className="muted">{formatDayMonth(l.date)}</span>
-              <span className="statement-label">
-                {l.label}
-                {l.source === 'fixed' && <span className="muted"> · recurrente</span>}
-              </span>
-              <span>{money(l.amount)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </li>
-  );
-}
 
 /* ---------- Mini calendario de dos meses ---------- */
 
