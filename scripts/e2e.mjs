@@ -535,6 +535,15 @@ const comida = page.locator('.cat-edit').filter({ has: page.locator('input[value
 await comida.locator('.money-input input').fill('1000');
 await comida.locator('button:has-text("Guardar")').click();
 await page.waitForTimeout(200);
+{
+  const n0 = await page.locator('.cat-edit').count();
+  const otros = page.locator('.cat-edit').last();
+  const nm = await otros.locator('input[aria-label="Nombre de la categoría"]').inputValue();
+  await otros.locator('button[aria-label^="Eliminar"]').click();
+  await page.click('.modal:has(.confirm-text) .btn-danger');
+  await page.waitForTimeout(300);
+  ok((await page.locator('.cat-edit').count()) === n0 - 1, `eliminar una categoría (${nm})`);
+}
 await page.click('.modal button:has-text("Listo")');
 await page.waitForTimeout(200);
 const line = page.locator('section:has(#sh-guide) tbody tr:has-text("Comida y súper")');
@@ -590,6 +599,26 @@ ok((await sumRow('Ahorro del periodo')).includes('18,113.07'), 'ahorro del perio
 ok((await sumRow('Ahorro acumulado')).includes('18,113.07'), 'ahorro acumulado');
 ok((await page.locator('.sheet-kv').innerText()).includes('2,500.00'), 'lo apartado aparece en el resumen');
 ok((await page.locator('section:has(#sh-msi) tbody tr:has-text("iPhone")').innerText()).includes('5,910.63'), 'concentrado de meses sin intereses con lo que falta por pagar');
+// Todo se puede editar desde la hoja
+await page.click('section:has(#sh-rec) tbody tr:has-text("Internet") td:nth-child(3)');
+ok(await page.locator('.modal:has-text("Editar recurrente")').isVisible(), 'tocar un cargo recurrente lo abre para editar');
+await page.keyboard.press('Escape');
+await page.click('section:has(#sh-rec) tbody tr:has-text("Internet") .cell-link');
+await page.locator('.modal:has-text("Editar movimiento") .money-input input').fill('520');
+await page.click('.modal:has-text("Editar movimiento") button[type=submit]');
+await page.waitForTimeout(300);
+ok((await page.locator('section:has(#sh-rec) tbody tr:has-text("Internet")').innerText()).includes('520.00'), 'cambiar el monto cobrado este periodo sin tocar el recurrente');
+await page.click('section:has(#sh-rec) tbody tr:has-text("Internet") .cell-link');
+await page.locator('.modal:has-text("Editar movimiento") .money-input input').fill('499');
+await page.click('.modal:has-text("Editar movimiento") button[type=submit]');
+await page.waitForTimeout(300);
+await page.click('section:has(#sh-msi) tbody tr:has-text("iPhone")');
+ok(await page.locator('.modal:has-text("Editar compra a meses")').isVisible(), 'tocar una compra a meses la abre para editar');
+await page.keyboard.press('Escape');
+await page.click('section:has(#sh-cards) tbody tr:has-text("Classica 788") td:nth-child(3)');
+ok(await page.locator('.modal:has-text("Editar tarjeta")').isVisible(), 'tocar una tarjeta la abre para editar');
+await page.keyboard.press('Escape');
+await page.waitForTimeout(200);
 while (await page.locator('.toast-close').count()) await page.locator('.toast-close').first().click();
 await page.setViewportSize({ width: 1180, height: 2200 });
 await page.waitForTimeout(300);

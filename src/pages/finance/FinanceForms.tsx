@@ -250,6 +250,11 @@ export function CategoryEditor({ open, onClose }: { open: boolean; onClose: () =
 }
 
 function CategoryEditRow({ cat, onError }: { cat: FinanceCategory; onError: (m: string) => void }) {
+  const { confirm } = useFeedback();
+  const remove = async () => {
+    const ok = await confirm({ title: `Eliminar “${cat.name}”`, message: 'Tus movimientos con esta categoría se conservan, pero quedarán sin categoría.', confirmLabel: 'Eliminar', tone: 'danger' });
+    if (ok) await repo.deleteFinanceCategory(cat.id).catch((e) => onError(errorMessage(e)));
+  };
   const [name, setName] = useState(cat.name);
   const [budget, setBudget] = useState(centsToInput(cat.budget));
   const [color, setColor] = useState(false);
@@ -288,6 +293,9 @@ function CategoryEditRow({ cat, onError }: { cat: FinanceCategory; onError: (m: 
       )}
       <button type="button" className="btn btn-link btn-sm" onClick={() => void repo.archiveFinanceCategory(cat.id, !cat.archived)}>
         {cat.archived ? 'Reactivar' : 'Archivar'}
+      </button>
+      <button type="button" className="btn btn-link btn-sm text-danger" aria-label={`Eliminar ${cat.name}`} onClick={() => void remove()}>
+        Eliminar
       </button>
       {color && (
         <div className="cat-colors">
@@ -828,7 +836,7 @@ export function CardsManager({ open, onClose }: { open: boolean; onClose: () => 
   );
 }
 
-function CardForm({ value, onClose }: { value: Card | 'new' | null; onClose: () => void }) {
+export function CardForm({ value, onClose }: { value: Card | 'new' | null; onClose: () => void }) {
   const { cards } = useData();
   const { toast } = useFeedback();
   const c = value && value !== 'new' ? value : null;

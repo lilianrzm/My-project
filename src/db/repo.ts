@@ -996,6 +996,17 @@ export async function archiveFinanceCategory(id: string, archived = true): Promi
   await db.finCategories.update(id, { archived, updatedAt: nowTs() });
 }
 
+/** Elimina una categoría. Sus movimientos, recurrentes y compras a meses se conservan, sin categoría. */
+export async function deleteFinanceCategory(id: string): Promise<void> {
+  const ts = nowTs();
+  await db.transaction('rw', [db.finCategories, db.transactions, db.fixedExpenses, db.installments], async () => {
+    await db.transactions.filter((t) => t.categoryId === id).modify({ categoryId: null, updatedAt: ts });
+    await db.fixedExpenses.filter((f) => f.categoryId === id).modify({ categoryId: null, updatedAt: ts });
+    await db.installments.filter((i) => i.categoryId === id).modify({ categoryId: null, updatedAt: ts });
+    await db.finCategories.delete(id);
+  });
+}
+
 export async function saveSavings(g: Partial<SavingsGoal> & Pick<SavingsGoal, 'name'>): Promise<SavingsGoal> {
   const ts = nowTs();
   const existing = g.id ? await db.savings.get(g.id) : undefined;
