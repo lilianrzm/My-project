@@ -110,7 +110,7 @@ describe('migración v3 → v4', () => {
     v3.close();
     const v4 = new DailyEditDB('mig4');
     await v4.open();
-    expect(v4.verno).toBe(5);
+    expect(v4.verno).toBe(6);
     expect((await v4.tasks.get('keep'))!.title).toBe('Conservar');
     expect(await v4.transactions.count()).toBe(0);
     v4.close();

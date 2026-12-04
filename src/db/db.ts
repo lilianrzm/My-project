@@ -10,7 +10,7 @@ import type { Card, Installment, Activity, Attachment, Category, CustomField, Fi
  * queda en la versión anterior sin pérdida de datos.
  */
 export const DB_NAME = 'the-daily-edit';
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export class DailyEditDB extends Dexie {
   tasks!: EntityTable<Task, 'id'>;
@@ -164,6 +164,20 @@ export class DailyEditDB extends Dexie {
           .modify((f: Record<string, unknown>) => {
             f.kind ??= 'expense';
             f.cardId ??= null;
+          });
+      });
+
+    // v6 (saldos de tarjetas): límite de crédito y saldo con fecha. Solo añade campos.
+    this.version(6)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx
+          .table('cards')
+          .toCollection()
+          .modify((c: Record<string, unknown>) => {
+            c.creditLimit ??= 0;
+            c.balance ??= null;
+            c.balanceDate ??= null;
           });
       });
   }
