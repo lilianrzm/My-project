@@ -299,6 +299,10 @@ export interface Settings {
   analytics: AnalyticsLayout;
   /** Pequeña celebración (confeti) al completar cosas. */
   celebrations: boolean;
+  /** Día de corte que define tus periodos de finanzas (1 = mes calendario). */
+  financeCutDay: number;
+  /** Tarjeta que se propone al registrar un gasto. */
+  defaultCardId: string | null;
 }
 
 export interface SettingRow {
@@ -344,6 +348,8 @@ export const DEFAULT_SETTINGS: Settings = {
   attentionTypes: DEFAULT_ATTENTION_TYPES,
   analytics: { order: [], hidden: [], columns: [] },
   celebrations: true,
+  financeCutDay: 11,
+  defaultCardId: null,
 };
 
 export const STATUS_LABEL: Record<TaskStatus, string> = {
@@ -427,6 +433,8 @@ export interface Transaction {
   note: string;
   /** Si es el pago de un gasto fijo, su id. */
   fixedId: string | null;
+  /** Tarjeta con la que se pagó (null = efectivo o débito). */
+  cardId: string | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -455,10 +463,14 @@ export interface SavingsMove {
   createdAt: Timestamp;
 }
 
-/** Pago que se repite cada mes (renta, internet, suscripciones…). */
+/** Cargo o ingreso que se repite cada mes (renta, suscripciones, sueldo…). */
 export interface FixedExpense {
   id: string;
   name: string;
+  /** expense = cargo recurrente; income = ingreso fijo (sueldo, quincena…). */
+  kind: MoneyKind;
+  /** Tarjeta a la que se carga (solo gastos). */
+  cardId: string | null;
   amount: number;
   /** Día del mes en que se paga (1–31; en meses cortos, el último día). */
   day: number;
@@ -466,6 +478,37 @@ export interface FixedExpense {
   active: boolean;
   note: string;
   order: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+/** Tarjeta de crédito: su corte define qué gastos entran en cada estado de cuenta. */
+export interface Card {
+  id: string;
+  name: string;
+  color: string;
+  /** Día de corte (1–31). */
+  cutDay: number;
+  /** Día límite de pago (1–31). Si es menor o igual que el corte, cae en el mes siguiente. */
+  payDay: number;
+  active: boolean;
+  order: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+/** Compra a meses (sin intereses): se cargan `months` mensualidades a partir de `firstDate`. */
+export interface Installment {
+  id: string;
+  name: string;
+  /** Mensualidad en centavos. */
+  monthly: number;
+  months: number;
+  /** Fecha del primer cargo; los siguientes, el mismo día de cada mes. */
+  firstDate: ISODate;
+  cardId: string | null;
+  categoryId: string | null;
+  note: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

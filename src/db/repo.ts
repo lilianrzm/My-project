@@ -31,8 +31,10 @@ import {
   newId,
   normalizeClosure,
   normalizeCustomField,
+  normalizeCard,
   normalizeFinanceCategory,
   normalizeFixed,
+  normalizeInstallment,
   normalizeGoal,
   normalizeHabit,
   normalizeSavings,
@@ -40,7 +42,7 @@ import {
   normalizeTask,
   normalizeTransaction,
 } from '../domain/validate';
-import type { FinanceCategory, FixedExpense, SavingsGoal, SavingsMove, Transaction } from '../domain/types';
+import type { Card, FinanceCategory, FixedExpense, Installment, SavingsGoal, SavingsMove, Transaction } from '../domain/types';
 import { localDateOf } from '../domain/selectors';
 
 /** Error de una regla de negocio, con un mensaje listo para mostrar. */
@@ -941,11 +943,11 @@ export async function saveJournal(date: string, patch: { mood?: Mood | null; gra
 /* Finanzas                                                             */
 /* ------------------------------------------------------------------ */
 
-export type TransactionDraft = Pick<Transaction, 'kind' | 'amount' | 'date'> & Partial<Pick<Transaction, 'categoryId' | 'note' | 'fixedId'>>;
+export type TransactionDraft = Pick<Transaction, 'kind' | 'amount' | 'date'> & Partial<Pick<Transaction, 'categoryId' | 'note' | 'fixedId' | 'cardId'>>;
 
 export async function addTransaction(d: TransactionDraft): Promise<Transaction> {
   const ts = nowTs();
-  const t = normalizeTransaction({ categoryId: null, note: '', fixedId: null, ...d, id: newId(), createdAt: ts, updatedAt: ts });
+  const t = normalizeTransaction({ categoryId: null, note: '', fixedId: null, cardId: null, ...d, id: newId(), createdAt: ts, updatedAt: ts });
   await db.transactions.add(t);
   return t;
 }
@@ -1053,12 +1055,15 @@ export async function restoreSavings(d: { goal: SavingsGoal; moves: SavingsMove[
 }
 
 export async function saveFixed(f: Partial<FixedExpense> & Pick<FixedExpense, 'name' | 'amount' | 'day'>): Promise<FixedExpense> {
+  // kind y cardId se normalizan (los ingresos no llevan tarjeta)
   const ts = nowTs();
   const existing = f.id ? await db.fixedExpenses.get(f.id) : undefined;
   const fx = normalizeFixed({
     categoryId: null,
     active: true,
     note: '',
+    kind: 'expense',
+    cardId: null,
     ...existing,
     ...f,
     id: existing?.id ?? newId(),
@@ -1077,16 +1082,86 @@ export async function deleteFixed(id: string): Promise<FixedExpense | null> {
   return f ?? null;
 }
 
-/** Registra el pago del mes de un gasto fijo como gasto. Idempotente: no duplica si ya está pagado. */
-export async function payFixed(fixedId: string, month: string, date: string, amount?: number): Promise<Transaction> {
+/**
+ * Registra el cargo (o ingreso) recurrente de un periodo como movimiento, con su tarjeta.
+ * Idempotente: si ya hay un registro de ese recurrente dentro del periodo, no lo duplica.
+ */
+export async function payFixed(fixedId: string, period: { start: string; end: string }, date: string, amount?: number): Promise<Transaction> {
   return db.transaction('rw', [db.fixedExpenses, db.transactions], async () => {
     const f = await db.fixedExpenses.get(fixedId);
     if (!f) throw new Error('El gasto fijo ya no existe.');
-    const existing = (await db.transactions.where('fixedId').equals(fixedId).toArray()).find((t) => t.date.slice(0, 7) === month);
+    const existing = (await db.transactions.where('fixedId').equals(fixedId).toArray()).find((t) => t.date >= period.start && t.date <= period.end);
     if (existing) return existing;
     const ts = nowTs();
-    const t = normalizeTransaction({ id: newId(), kind: 'expense', amount: amount ?? f.amount, date, categoryId: f.categoryId, note: f.name, fixedId, createdAt: ts, updatedAt: ts });
+    const t = normalizeTransaction({ id: newId(), kind: f.kind, amount: amount ?? f.amount, date, categoryId: f.categoryId, note: f.name, fixedId, cardId: f.kind === 'expense' ? f.cardId : null, createdAt: ts, updatedAt: ts });
     await db.transactions.add(t);
     return t;
   });
+}
+
+/* ---------- Tarjetas ---------- */
+
+export async function saveCard(c: Partial<Card> & Pick<Card, 'name' | 'cutDay' | 'payDay'>): Promise<Card> {
+  const ts = nowTs();
+  const existing = c.id ? await db.cards.get(c.id) : undefined;
+  const last = existing ? null : await db.cards.orderBy('order').last();
+  const card = normalizeCard({
+    color: '#9DBBE8',
+    active: true,
+    ...existing,
+    ...c,
+    id: existing?.id ?? newId(),
+    order: existing?.order ?? (last?.order ?? 0) + 1,
+    createdAt: existing?.createdAt ?? ts,
+    updatedAt: ts,
+  });
+  await db.cards.put(card);
+  return card;
+}
+
+/** Elimina una tarjeta. Los gastos, cargos fijos y compras a meses se conservan sin tarjeta. */
+export async function deleteCard(id: string): Promise<void> {
+  await db.transaction('rw', [db.cards, db.transactions, db.fixedExpenses, db.installments, db.settings], async () => {
+    const ts = nowTs();
+    const tx = await db.transactions.where('cardId').equals(id).toArray();
+    await db.transactions.bulkPut(tx.map((t) => ({ ...t, cardId: null, updatedAt: ts })));
+    const fx = (await db.fixedExpenses.toArray()).filter((f) => f.cardId === id);
+    await db.fixedExpenses.bulkPut(fx.map((f) => ({ ...f, cardId: null, updatedAt: ts })));
+    const ins = await db.installments.where('cardId').equals(id).toArray();
+    await db.installments.bulkPut(ins.map((i) => ({ ...i, cardId: null, updatedAt: ts })));
+    const row = await db.settings.get('settings');
+    if (row && (row.value as { defaultCardId?: string | null }).defaultCardId === id) {
+      await db.settings.put({ ...row, value: normalizeSettings({ ...row.value, defaultCardId: null }) });
+    }
+    await db.cards.delete(id);
+  });
+}
+
+/* ---------- Compras a meses ---------- */
+
+export async function saveInstallment(i: Partial<Installment> & Pick<Installment, 'name' | 'monthly' | 'months' | 'firstDate'>): Promise<Installment> {
+  const ts = nowTs();
+  const existing = i.id ? await db.installments.get(i.id) : undefined;
+  const inst = normalizeInstallment({
+    cardId: null,
+    categoryId: null,
+    note: '',
+    ...existing,
+    ...i,
+    id: existing?.id ?? newId(),
+    createdAt: existing?.createdAt ?? ts,
+    updatedAt: ts,
+  });
+  await db.installments.put(inst);
+  return inst;
+}
+
+export async function deleteInstallment(id: string): Promise<Installment | null> {
+  const i = await db.installments.get(id);
+  if (i) await db.installments.delete(id);
+  return i ?? null;
+}
+
+export async function restoreInstallment(i: Installment): Promise<void> {
+  await db.installments.put(i);
 }

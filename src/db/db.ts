@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Activity, Attachment, Category, CustomField, FileBlob, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, MetaRow, Project, SavingsGoal, SavingsMove, SettingRow, Tag, Task, Transaction } from '../domain/types';
+import type { Card, Installment, Activity, Attachment, Category, CustomField, FileBlob, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, MetaRow, Project, SavingsGoal, SavingsMove, SettingRow, Tag, Task, Transaction } from '../domain/types';
 
 /**
  * Base de datos local (IndexedDB) de The Daily Edit.
@@ -10,7 +10,7 @@ import type { Activity, Attachment, Category, CustomField, FileBlob, FinanceCate
  * queda en la versión anterior sin pérdida de datos.
  */
 export const DB_NAME = 'the-daily-edit';
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export class DailyEditDB extends Dexie {
   tasks!: EntityTable<Task, 'id'>;
@@ -33,6 +33,8 @@ export class DailyEditDB extends Dexie {
   savings!: EntityTable<SavingsGoal, 'id'>;
   savingsMoves!: EntityTable<SavingsMove, 'id'>;
   fixedExpenses!: EntityTable<FixedExpense, 'id'>;
+  cards!: EntityTable<Card, 'id'>;
+  installments!: EntityTable<Installment, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -140,6 +142,30 @@ export class DailyEditDB extends Dexie {
       savingsMoves: 'id, savingsId, date',
       fixedExpenses: 'id, order',
     });
+
+    // v5 (tarjetas): tarjetas con corte y pago, compras a meses, ingresos fijos.
+    // Solo AÑADE tablas y campos (cardId, kind) a lo existente.
+    this.version(5)
+      .stores({
+        cards: 'id, order',
+        installments: 'id, cardId',
+        transactions: 'id, date, categoryId, fixedId, cardId',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('transactions')
+          .toCollection()
+          .modify((t: Record<string, unknown>) => {
+            t.cardId ??= null;
+          });
+        await tx
+          .table('fixedExpenses')
+          .toCollection()
+          .modify((f: Record<string, unknown>) => {
+            f.kind ??= 'expense';
+            f.cardId ??= null;
+          });
+      });
   }
 }
 

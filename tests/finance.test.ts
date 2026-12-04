@@ -68,14 +68,15 @@ describe('finanzas', () => {
   it('gastos fijos: fecha en meses cortos, estado y pago sin duplicar', async () => {
     const renta = await repo.saveFixed({ name: 'Renta', amount: 800000, day: 31, categoryId: 'fin-casa' });
     expect(fixedDueDate(renta, '2027-02')).toBe('2027-02-28');
-    let st = fixedStatuses([renta], await db.transactions.toArray(), '2026-12', '2026-12-28');
+    const dic = { start: '2026-12-01', end: '2026-12-31' };
+    let st = fixedStatuses([renta], await db.transactions.toArray(), dic, '2026-12-28');
     expect(st[0]).toMatchObject({ state: 'soon', daysLeft: 3 });
-    await repo.payFixed(renta.id, '2026-12', '2026-12-28');
-    await repo.payFixed(renta.id, '2026-12', '2026-12-29');
+    await repo.payFixed(renta.id, dic, '2026-12-28');
+    await repo.payFixed(renta.id, dic, '2026-12-29');
     expect(await db.transactions.count()).toBe(1);
-    st = fixedStatuses([renta], await db.transactions.toArray(), '2026-12', '2026-12-28');
+    st = fixedStatuses([renta], await db.transactions.toArray(), dic, '2026-12-28');
     expect(st[0].state).toBe('paid');
-    expect(fixedStatuses([renta], await db.transactions.toArray(), '2027-01', '2027-02-02')[0].state).toBe('overdue');
+    expect(fixedStatuses([renta], await db.transactions.toArray(), { start: '2027-01-01', end: '2027-01-31' }, '2027-02-02')[0].state).toBe('overdue');
   });
 
   it('respaldo v4 incluye finanzas y un respaldo anterior conserva las categorías iniciales', async () => {
@@ -84,7 +85,7 @@ describe('finanzas', () => {
     await repo.addSavingsMove(sv.id, 1000, '2026-12-01');
     await repo.saveFixed({ name: 'Internet', amount: 49900, day: 10 });
     const json = JSON.stringify(await buildBackup('t'));
-    expect(JSON.parse(json).formatVersion).toBe(4);
+    expect(JSON.parse(json).formatVersion).toBe(5);
     await Promise.all([db.transactions.clear(), db.savings.clear(), db.savingsMoves.clear(), db.fixedExpenses.clear()]);
     await importBackup(parseBackup(json), 'merge');
     expect(await db.transactions.count()).toBe(1);
@@ -109,7 +110,7 @@ describe('migración v3 → v4', () => {
     v3.close();
     const v4 = new DailyEditDB('mig4');
     await v4.open();
-    expect(v4.verno).toBe(4);
+    expect(v4.verno).toBe(5);
     expect((await v4.tasks.get('keep'))!.title).toBe('Conservar');
     expect(await v4.transactions.count()).toBe(0);
     v4.close();

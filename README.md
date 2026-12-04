@@ -26,6 +26,32 @@ Aplicación personal de tareas, proyectos y planificación diaria, diseñada pri
 
 ---
 
+## Versión 3.2: Finanzas por periodo de corte, tarjetas y proyección
+
+Pensado para quien paga casi todo con tarjeta (basado en el control en Excel “Junio–Julio”, “Julio–Agosto”…):
+
+- **Periodos de corte a corte**: tus finanzas se organizan del día de corte de tu tarjeta principal a la víspera del siguiente (p. ej. corte el 11 → “Noviembre–Diciembre” = 11 nov – 10 dic). El día se cambia en *Tarjetas* (1 = meses calendario).
+- **Tarjetas**: nombre (p. ej. “Classica 788”, “AMEX”), color, día de corte y día límite de pago, y una tarjeta predeterminada que se propone al registrar. Cada gasto, cargo recurrente o compra a meses se asocia a una tarjeta o a “Efectivo o débito”.
+- **Periodo**: ingresos (más los ingresos fijos por recibir), cargos fijos, meses sin intereses, gastos variables, lo apartado y **te queda** (ahorro del periodo).
+  - **Calendario de dos meses**: marca cortes, pagos de tarjeta, cargos fijos y mensualidades, ingresos y días con gasto. Al tocar un día ves lo programado.
+  - **Por tarjeta**: lo que llevas cargado en el periodo (el estado de cuenta que corta después), con fecha de corte y fecha límite de pago, y su desglose. También se muestran los pagos de tarjeta que vencen dentro del periodo.
+  - **Guía de gasto** por categoría, con presupuesto.
+- **Fijos y meses**:
+  - **Cargos recurrentes** con su tarjeta; se registran con un toque cada periodo.
+  - **Ingresos fijos** (sueldo, quincena).
+  - **Compras a meses sin intereses**, con mensualidad (o total) y número de meses, y opción de indicar cuántas ya pagaste. Muestran “13 de 24”, cuánto falta y cuándo terminan.
+- **Proyección** de 3, 6 o 12 periodos: ingresos, cargos fijos, mensualidades, gasto variable estimado (suma de presupuestos o promedio de los 3 periodos anteriores), lo libre, el acumulado y los pagos de tarjeta que vencen en cada periodo.
+- **Inicio**: cómo va el periodo y los pagos de tarjeta de los próximos 7 días.
+- **Excel**: hojas Movimientos (con tarjeta), Recurrentes, Meses sin intereses y Tarjetas.
+- **Respaldos**: formato 5.
+
+**Reglas**
+- El estado de cuenta incluye los cargos del día siguiente al corte anterior hasta el día de corte.
+- Se paga el día límite: el mismo mes del corte si ese día es mayor que el de corte; si no, el mes siguiente.
+- En meses cortos, los días 29–31 pasan al último día del mes.
+
+**Datos**: esquema IndexedDB v5 (solo añade tablas y campos). Se probó la actualización real desde la 3.1 publicada. Pruebas: 69 unitarias y 131 comprobaciones de extremo a extremo.
+
 ## Versión 3.1: Finanzas y menos emojis
 
 **Finanzas** (nueva sección, todo en pesos MXN, guardado solo en tu iPad):

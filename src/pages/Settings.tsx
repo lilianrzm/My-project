@@ -177,7 +177,7 @@ async function exportExcel(data: ReturnType<typeof useData>, today: string) {
       habits: data.habits,
       habitLogs: data.habitLogs,
       today,
-      finance: { categories: data.finCategories, transactions: data.transactions, savings: data.savings, savingsMoves: data.savingsMoves, fixed: data.fixedExpenses },
+      finance: { categories: data.finCategories, transactions: data.transactions, savings: data.savings, savingsMoves: data.savingsMoves, fixed: data.fixedExpenses, cards: data.cards, installments: data.installments },
     },
   );
   return deliverFile(new Blob([bytes as BlobPart], { type: XLSX_MIME }), `the-daily-edit-${today}.xlsx`);
