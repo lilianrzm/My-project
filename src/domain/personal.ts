@@ -116,7 +116,7 @@ export function goalProgress(g: Goal, tasks: Task[]): GoalProgress {
 }
 
 /** Mensajes de ánimo cortos (sin presión). */
-export const CHEERS = ['¡Bien hecho! 🎉', '¡Lo lograste! ✨', '¡Un paso más! 🌱', '¡Así se hace! 💪', '¡Qué orgullo! 🌸', '¡Sigue así! ☀️'];
+export const CHEERS = ['¡Bien hecho!', '¡Lo lograste!', '¡Un paso más!', '¡Así se hace!', '¡Qué bien!', '¡Sigue así!'];
 
 export function cheer(seed = Date.now()): string {
   return CHEERS[Math.abs(seed) % CHEERS.length];

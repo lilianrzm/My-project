@@ -43,17 +43,17 @@ export function AchievementsPage() {
     const areas = [...byArea.entries()]
       .map(([id, n]) => {
         const c = id === '__none' ? undefined : categoryById.get(id);
-        return { id, n, label: c ? `${c.emoji} ${c.name}` : '🗂️ Sin área', color: c?.color ?? 'var(--surface-3)' };
+        return { id, n, label: c ? c.name : 'Sin área', color: c?.color ?? 'var(--surface-3)' };
       })
       .sort((a, b) => b.n - a.n);
 
     // Momentos
     const moments: Moment[] = [
-      ...goalsAchieved.map((g) => ({ key: `g${g.id}`, date: localDateOf(g.achievedAt!), at: g.achievedAt!, emoji: '🏆', text: `Meta lograda: ${g.emoji} ${g.title}`, kind: 'goal' as const, color: g.color })),
-      ...journal.filter((j) => j.proud && inRange(j.date)).map((j) => ({ key: `p${j.date}`, date: j.date, at: `${j.date}T23:59`, emoji: '✨', text: j.proud, kind: 'proud' as const })),
+      ...goalsAchieved.map((g) => ({ key: `g${g.id}`, date: localDateOf(g.achievedAt!), at: g.achievedAt!, emoji: '', text: `Meta lograda: ${g.title}`, kind: 'goal' as const, color: g.color })),
+      ...journal.filter((j) => j.proud && inRange(j.date)).map((j) => ({ key: `p${j.date}`, date: j.date, at: `${j.date}T23:59`, emoji: '', text: j.proud, kind: 'proud' as const })),
       ...doneTasks.map((t) => {
         const c = t.categoryId ? categoryById.get(t.categoryId) : undefined;
-        return { key: `t${t.id}`, date: localDateOf(t.completedAt!), at: t.completedAt!, emoji: c?.emoji ?? '✅', text: t.title, kind: 'task' as const, color: c?.color };
+        return { key: `t${t.id}`, date: localDateOf(t.completedAt!), at: t.completedAt!, emoji: '', text: t.title, kind: 'task' as const, color: c?.color };
       }),
     ].sort((a, b) => b.at.localeCompare(a.at));
 
@@ -169,7 +169,7 @@ export function AchievementsPage() {
 
       <Section title={`Momentos · ${RANGE_LABEL[range].toLowerCase()}`} count={data.moments.length}>
         {grouped.length === 0 ? (
-          <p className="muted small pad">Aquí aparecerán tus tareas completadas, metas logradas y tus logros del día. ¡El primero está a un toque! ✨</p>
+          <p className="muted small pad">Aquí aparecerán tus tareas completadas, metas logradas y tus logros del día. ¡El primero está a un toque!</p>
         ) : (
           <ol className="moments">
             {grouped.map(([d, list]) => (
@@ -178,9 +178,7 @@ export function AchievementsPage() {
                 <ul>
                   {list.map((m) => (
                     <li key={m.key} className={`moment moment-${m.kind}`} style={{ '--m': m.color } as CSSProperties}>
-                      <span className="moment-emoji" aria-hidden="true">
-                        {m.emoji}
-                      </span>
+                      <span className="moment-dot" aria-hidden="true" />
                       {m.kind === 'task' ? (
                         <button type="button" className="moment-text link-like" onClick={() => selectTask(m.key.slice(1))}>
                           {m.text}

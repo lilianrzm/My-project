@@ -159,7 +159,7 @@ function TaskRowInner(p: TaskRowProps) {
           )}
           {p.category && (
             <span className="tag tag-cat" style={{ '--tag-color': p.category.color } as CSSProperties}>
-              <span aria-hidden="true">{p.category.emoji}</span> {p.category.name}
+              {p.category.name}
             </span>
           )}
           {p.tagNames.map((n) => (

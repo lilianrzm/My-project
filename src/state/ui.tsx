@@ -18,6 +18,7 @@ export type RouteName =
   | 'habits'
   | 'goals'
   | 'achievements'
+  | 'finances'
   | 'review'
   | 'search'
   | 'settings';
@@ -27,7 +28,7 @@ export interface Route {
   id?: string;
 }
 
-const ROUTES: RouteName[] = ['dashboard', 'inbox', 'today', 'upcoming', 'projects', 'project', 'calendar', 'completed', 'habits', 'goals', 'achievements', 'review', 'search', 'settings'];
+const ROUTES: RouteName[] = ['dashboard', 'inbox', 'today', 'upcoming', 'projects', 'project', 'calendar', 'completed', 'habits', 'goals', 'achievements', 'finances', 'review', 'search', 'settings'];
 
 export function parseHash(hash: string): Route {
   const [, name, id] = hash.replace(/^#/, '').split('/');

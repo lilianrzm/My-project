@@ -9,6 +9,7 @@
  *
  * Formato JSON (formatVersion 3; la app sigue aceptando las versiones 1 y 2).
  * v3 añade: goals, habits, habitLogs, journal.
+ * v4 añade: finCategories, transactions, savings, savingsMoves, fixedExpenses (montos en centavos).
  * {
  *   "format": "the-daily-edit-backup", "formatVersion": 2, "appVersion": "2.0.0",
  *   "schemaVersion": 2, "exportedAt": "…", "includesFiles": false,
@@ -27,13 +28,18 @@
  */
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { db, SCHEMA_VERSION } from './db';
-import type { Activity, Attachment, Category, CustomField, FileBlob, Goal, Habit, HabitLog, JournalEntry, Project, Settings, Tag, Task } from '../domain/types';
+import type { Activity, Attachment, Category, CustomField, FileBlob, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, Project, SavingsGoal, SavingsMove, Settings, Tag, Task, Transaction } from '../domain/types';
 import {
   ValidationError,
   normalizeActivity,
   normalizeAttachment,
   normalizeCategory,
   normalizeCustomField,
+  normalizeFinanceCategory,
+  normalizeFixed,
+  normalizeSavings,
+  normalizeSavingsMove,
+  normalizeTransaction,
   normalizeGoal,
   normalizeHabit,
   normalizeHabitLog,
@@ -44,9 +50,10 @@ import {
   normalizeTask,
 } from '../domain/validate';
 import { todayISO } from '../domain/dates';
+import { DEFAULT_FIN_CATEGORIES } from './repo';
 
 export const BACKUP_FORMAT = 'the-daily-edit-backup';
-export const BACKUP_FORMAT_VERSION = 3;
+export const BACKUP_FORMAT_VERSION = 4;
 export const MAX_BACKUP_BYTES = 50 * 1024 * 1024;
 export const MAX_ZIP_BYTES = 500 * 1024 * 1024;
 
@@ -63,6 +70,11 @@ export interface BackupData {
   habits: Habit[];
   habitLogs: HabitLog[];
   journal: JournalEntry[];
+  finCategories: FinanceCategory[];
+  transactions: Transaction[];
+  savings: SavingsGoal[];
+  savingsMoves: SavingsMove[];
+  fixedExpenses: FixedExpense[];
 }
 
 export interface BackupFile {
@@ -83,7 +95,7 @@ export interface ParsedBackup {
   warnings: string[];
 }
 
-const ALL_TABLES = () => [db.tasks, db.projects, db.categories, db.tags, db.settings, db.activity, db.customFields, db.attachments, db.goals, db.habits, db.habitLogs, db.journal];
+const ALL_TABLES = () => [db.tasks, db.projects, db.categories, db.tags, db.settings, db.activity, db.customFields, db.attachments, db.goals, db.habits, db.habitLogs, db.journal, db.finCategories, db.transactions, db.savings, db.savingsMoves, db.fixedExpenses];
 
 export async function collectData(): Promise<BackupData> {
   return db.transaction('r', ALL_TABLES(), async () => ({
@@ -99,6 +111,11 @@ export async function collectData(): Promise<BackupData> {
     habits: await db.habits.toArray(),
     habitLogs: await db.habitLogs.toArray(),
     journal: await db.journal.toArray(),
+    finCategories: await db.finCategories.toArray(),
+    transactions: await db.transactions.toArray(),
+    savings: await db.savings.toArray(),
+    savingsMoves: await db.savingsMoves.toArray(),
+    fixedExpenses: await db.fixedExpenses.toArray(),
   }));
 }
 
@@ -235,6 +252,12 @@ export function parseBackup(text: string): ParsedBackup {
   const habitLogs = list('habitLogs', (v) => normalizeHabitLog(v)).filter((l) => habitIds.has(l.habitId));
   const journal = list('journal', (v) => normalizeJournal(v)).map(({ id: _id, ...j }) => j);
   const goalIds = new Set(goals.map((g) => g.id));
+  const finCategories = list('finCategories', (v) => normalizeFinanceCategory(v));
+  const transactions = list('transactions', (v) => normalizeTransaction(v));
+  const savings = list('savings', (v) => normalizeSavings(v));
+  const savingsIds = new Set(savings.map((x) => x.id));
+  const savingsMoves = list('savingsMoves', (v) => normalizeSavingsMove(v)).filter((m) => savingsIds.has(m.savingsId));
+  const fixedExpenses = list('fixedExpenses', (v) => normalizeFixed(v));
 
   // Integridad referencial dentro del propio archivo
   const projectIds = new Set(projects.map((p) => p.id));
@@ -268,7 +291,7 @@ export function parseBackup(text: string): ParsedBackup {
       exportedAt: typeof r.exportedAt === 'string' ? r.exportedAt : null,
       includesFiles,
     },
-    data: { tasks, projects, categories, tags, settings, activity, customFields, attachments, goals, habits, habitLogs, journal },
+    data: { tasks, projects, categories, tags, settings, activity, customFields, attachments, goals, habits, habitLogs, journal, finCategories, transactions, savings, savingsMoves, fixedExpenses },
     files: new Map(),
     warnings,
   };
@@ -319,7 +342,18 @@ export async function importBackup(parsed: ParsedBackup, mode: 'merge' | 'replac
       });
 
     if (mode === 'replace') {
-      await Promise.all([db.tasks.clear(), db.projects.clear(), db.categories.clear(), db.tags.clear(), db.activity.clear(), db.customFields.clear(), db.attachments.clear(), db.goals.clear(), db.habits.clear(), db.habitLogs.clear(), db.journal.clear()]);
+      await Promise.all([db.tasks.clear(), db.projects.clear(), db.categories.clear(), db.tags.clear(), db.activity.clear(), db.customFields.clear(), db.attachments.clear(), db.goals.clear(), db.habits.clear(), db.habitLogs.clear(), db.journal.clear(), db.finCategories.clear(), db.transactions.clear(), db.savings.clear(), db.savingsMoves.clear(), db.fixedExpenses.clear()]);
+      if (incoming.finCategories.length) await db.finCategories.bulkAdd(incoming.finCategories);
+      else {
+        // Respaldo anterior a Finanzas: se conservan las categorías iniciales
+        const ts = new Date().toISOString();
+        await db.finCategories.bulkAdd(DEFAULT_FIN_CATEGORIES.map((c, i) => ({ ...c, budget: 0, order: i, archived: false, createdAt: ts, updatedAt: ts })));
+      }
+      await db.transactions.bulkAdd(incoming.transactions);
+      await db.savings.bulkAdd(incoming.savings);
+      await db.savingsMoves.bulkAdd(incoming.savingsMoves);
+      await db.fixedExpenses.bulkAdd(incoming.fixedExpenses);
+      await db.meta.put({ key: 'finSeeded', value: new Date().toISOString() });
       await db.goals.bulkAdd(incoming.goals);
       await db.habits.bulkAdd(incoming.habits);
       await db.habitLogs.bulkPut(incoming.habitLogs);
@@ -370,7 +404,7 @@ export async function importBackup(parsed: ParsedBackup, mode: 'merge' | 'replac
     await db.tags.bulkAdd(tagsToAdd);
 
     async function mergeTable<T extends { id: string; updatedAt: string }>(
-      table: typeof db.projects | typeof db.categories | typeof db.tasks | typeof db.customFields | typeof db.goals | typeof db.habits,
+      table: typeof db.projects | typeof db.categories | typeof db.tasks | typeof db.customFields | typeof db.goals | typeof db.habits | typeof db.finCategories | typeof db.transactions | typeof db.savings | typeof db.fixedExpenses,
       items: T[],
     ) {
       const t = table as unknown as { bulkGet(ids: string[]): Promise<(T | undefined)[]>; bulkPut(items: T[]): Promise<unknown> };
@@ -396,6 +430,14 @@ export async function importBackup(parsed: ParsedBackup, mode: 'merge' | 'replac
     await mergeTable(db.customFields, incoming.customFields);
     await mergeTable(db.goals, incoming.goals);
     await mergeTable(db.habits, incoming.habits);
+    await mergeTable(db.finCategories, incoming.finCategories);
+    await mergeTable(db.transactions, incoming.transactions);
+    await mergeTable(db.savings, incoming.savings);
+    await mergeTable(db.fixedExpenses, incoming.fixedExpenses);
+    // Movimientos de ahorro: se añaden los que no existan (por id), sin duplicar
+    const savingsNow = new Set((await db.savings.toCollection().primaryKeys()) as string[]);
+    const localMoves = new Set((await db.savingsMoves.toCollection().primaryKeys()) as string[]);
+    await db.savingsMoves.bulkAdd(incoming.savingsMoves.filter((m) => !localMoves.has(m.id) && savingsNow.has(m.savingsId)));
     // Registros de hábitos: el id es hábito+día, así que nunca se duplican
     const habitIdsNow = new Set((await db.habits.toCollection().primaryKeys()) as string[]);
     await db.habitLogs.bulkPut(incoming.habitLogs.filter((l) => habitIdsNow.has(l.habitId)));
@@ -446,7 +488,12 @@ export async function restorePreImportSnapshot(): Promise<boolean> {
   if (!snap) return false;
   await db.transaction('rw', [...ALL_TABLES(), db.files, db.meta], async () => {
     const current = await db.attachments.toArray();
-    await Promise.all([db.tasks.clear(), db.projects.clear(), db.categories.clear(), db.tags.clear(), db.activity.clear(), db.customFields.clear(), db.attachments.clear(), db.goals.clear(), db.habits.clear(), db.habitLogs.clear(), db.journal.clear()]);
+    await Promise.all([db.tasks.clear(), db.projects.clear(), db.categories.clear(), db.tags.clear(), db.activity.clear(), db.customFields.clear(), db.attachments.clear(), db.goals.clear(), db.habits.clear(), db.habitLogs.clear(), db.journal.clear(), db.finCategories.clear(), db.transactions.clear(), db.savings.clear(), db.savingsMoves.clear(), db.fixedExpenses.clear()]);
+    await db.finCategories.bulkAdd(snap.data.finCategories ?? []);
+    await db.transactions.bulkAdd(snap.data.transactions ?? []);
+    await db.savings.bulkAdd(snap.data.savings ?? []);
+    await db.savingsMoves.bulkAdd(snap.data.savingsMoves ?? []);
+    await db.fixedExpenses.bulkAdd(snap.data.fixedExpenses ?? []);
     await db.goals.bulkAdd(snap.data.goals ?? []);
     await db.habits.bulkAdd(snap.data.habits ?? []);
     await db.habitLogs.bulkPut(snap.data.habitLogs ?? []);

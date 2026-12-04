@@ -18,6 +18,7 @@ import { SettingsPage } from './pages/Settings';
 import { HabitsPage } from './pages/Habits';
 import { GoalsPage } from './pages/Goals';
 import { AchievementsPage } from './pages/Achievements';
+import { FinancesPage } from './pages/Finances';
 import { setCelebrations } from './celebrate';
 import { applyAppearance, isPreviewing } from './theme';
 
@@ -44,6 +45,8 @@ function Page() {
       return <GoalsPage />;
     case 'achievements':
       return <AchievementsPage />;
+    case 'finances':
+      return <FinancesPage />;
     case 'review':
       return <ReviewPage />;
     case 'search':
@@ -67,6 +70,7 @@ const TITLES: Record<string, string> = {
   habits: 'Hábitos',
   goals: 'Metas',
   achievements: 'Mis logros',
+  finances: 'Finanzas',
   review: 'Revisión semanal',
   search: 'Buscar',
   settings: 'Configuración',

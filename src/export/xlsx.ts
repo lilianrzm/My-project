@@ -5,7 +5,7 @@
  */
 import { strToU8, zipSync } from 'fflate';
 
-export type CellValue = string | number | boolean | null | undefined | { date: string };
+export type CellValue = string | number | boolean | null | undefined | { date: string } | { money: number };
 export interface Sheet {
   name: string;
   rows: CellValue[][];
@@ -41,6 +41,9 @@ export function excelSerial(iso: string): number | null {
 
 function cellXml(v: CellValue, ref: string, header: boolean): string {
   if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'object' && 'money' in v) {
+    return Number.isFinite(v.money) ? `<c r="${ref}" s="3"><v>${v.money / 100}</v></c>` : '';
+  }
   if (typeof v === 'object') {
     const n = excelSerial(v.date);
     return n === null ? '' : `<c r="${ref}" s="1"><v>${n}</v></c>`;
@@ -99,12 +102,12 @@ ${names.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" Con
       .join('')}<Relationship Id="rId${names.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
     'xl/styles.xml': strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts>
+<numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="&quot;$&quot;#,##0.00"/></numFmts>
 <fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
 <fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
 <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>
+<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>
 </styleSheet>`),
   };
   sheets.forEach((s, i) => {
