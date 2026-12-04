@@ -26,7 +26,21 @@ import type {
   Task,
 } from '../domain/types';
 import { DEFAULT_SETTINGS } from '../domain/types';
-import { LIMITS, newId, normalizeClosure, normalizeCustomField, normalizeGoal, normalizeHabit, normalizeSettings, normalizeTask } from '../domain/validate';
+import {
+  LIMITS,
+  newId,
+  normalizeClosure,
+  normalizeCustomField,
+  normalizeFinanceCategory,
+  normalizeFixed,
+  normalizeGoal,
+  normalizeHabit,
+  normalizeSavings,
+  normalizeSettings,
+  normalizeTask,
+  normalizeTransaction,
+} from '../domain/validate';
+import type { FinanceCategory, FixedExpense, SavingsGoal, SavingsMove, Transaction } from '../domain/types';
 import { localDateOf } from '../domain/selectors';
 
 /** Error de una regla de negocio, con un mensaje listo para mostrar. */
@@ -58,11 +72,28 @@ export const DEFAULT_CATEGORIES: { id: string; name: string; emoji: string; colo
   { id: 'cat-trabajo', name: 'Trabajo', emoji: '💼', color: '#A9B28A' },
 ];
 
+/** Categorías iniciales de finanzas (editables, con presupuesto opcional). */
+export const DEFAULT_FIN_CATEGORIES: { id: string; name: string; kind: 'expense' | 'income'; color: string }[] = [
+  { id: 'fin-comida', name: 'Comida y súper', kind: 'expense', color: '#F7B58C' },
+  { id: 'fin-casa', name: 'Casa', kind: 'expense', color: '#C9B8A3' },
+  { id: 'fin-servicios', name: 'Servicios', kind: 'expense', color: '#9DBBE8' },
+  { id: 'fin-transporte', name: 'Transporte', kind: 'expense', color: '#8FC9C4' },
+  { id: 'fin-salud', name: 'Salud', kind: 'expense', color: '#9FD3A8' },
+  { id: 'fin-ropa', name: 'Ropa y cuidado personal', kind: 'expense', color: '#E59AC8' },
+  { id: 'fin-ocio', name: 'Salidas y entretenimiento', kind: 'expense', color: '#B9A3E3' },
+  { id: 'fin-educacion', name: 'Educación', kind: 'expense', color: '#F5CF6B' },
+  { id: 'fin-regalos', name: 'Regalos', kind: 'expense', color: '#F4A6B8' },
+  { id: 'fin-otros', name: 'Otros gastos', kind: 'expense', color: '#A39E93' },
+  { id: 'fin-sueldo', name: 'Sueldo', kind: 'income', color: '#9FD3A8' },
+  { id: 'fin-extra', name: 'Ingresos extra', kind: 'income', color: '#8FC9C4' },
+  { id: 'fin-otros-ing', name: 'Otros ingresos', kind: 'income', color: '#C9B8A3' },
+];
+
 const LEGACY_KEY = 'lista-de-tareas';
 
 export async function initDatabase(): Promise<void> {
   await db.open();
-  await db.transaction('rw', [db.meta, db.categories, db.settings], async () => {
+  await db.transaction('rw', [db.meta, db.categories, db.settings, db.finCategories], async () => {
     const seeded = await db.meta.get('seeded');
     if (!seeded) {
       const ts = nowTs();
@@ -70,6 +101,13 @@ export async function initDatabase(): Promise<void> {
         DEFAULT_CATEGORIES.map((c, i) => ({ ...c, order: i, createdAt: ts, updatedAt: ts })),
       );
       await db.meta.put({ key: 'seeded', value: ts });
+    }
+    if (!(await db.meta.get('finSeeded'))) {
+      const ts = nowTs();
+      await db.finCategories.bulkPut(
+        DEFAULT_FIN_CATEGORIES.map((c, i) => ({ ...c, budget: 0, order: i, archived: false, createdAt: ts, updatedAt: ts })),
+      );
+      await db.meta.put({ key: 'finSeeded', value: ts });
     }
     if (!(await db.settings.get('settings'))) {
       await db.settings.put({ key: 'settings', value: { ...DEFAULT_SETTINGS } });
@@ -895,5 +933,160 @@ export async function saveJournal(date: string, patch: { mood?: Mood | null; gra
       updatedAt: nowTs(),
     };
     await db.journal.put(next);
+  });
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Finanzas                                                             */
+/* ------------------------------------------------------------------ */
+
+export type TransactionDraft = Pick<Transaction, 'kind' | 'amount' | 'date'> & Partial<Pick<Transaction, 'categoryId' | 'note' | 'fixedId'>>;
+
+export async function addTransaction(d: TransactionDraft): Promise<Transaction> {
+  const ts = nowTs();
+  const t = normalizeTransaction({ categoryId: null, note: '', fixedId: null, ...d, id: newId(), createdAt: ts, updatedAt: ts });
+  await db.transactions.add(t);
+  return t;
+}
+
+export async function updateTransaction(id: string, patch: Partial<Omit<Transaction, 'id' | 'createdAt'>>): Promise<void> {
+  await db.transaction('rw', db.transactions, async () => {
+    const cur = await db.transactions.get(id);
+    if (!cur) throw new Error('El movimiento ya no existe.');
+    await db.transactions.put(normalizeTransaction({ ...cur, ...patch, id, updatedAt: nowTs() }));
+  });
+}
+
+export async function deleteTransaction(id: string): Promise<Transaction | null> {
+  return db.transaction('rw', db.transactions, async () => {
+    const t = await db.transactions.get(id);
+    if (t) await db.transactions.delete(id);
+    return t ?? null;
+  });
+}
+
+export async function restoreTransaction(t: Transaction): Promise<void> {
+  await db.transactions.put(t);
+}
+
+export async function saveFinanceCategory(c: Partial<FinanceCategory> & Pick<FinanceCategory, 'name' | 'kind'>): Promise<FinanceCategory> {
+  const ts = nowTs();
+  const existing = c.id ? await db.finCategories.get(c.id) : undefined;
+  const last = existing ? null : await db.finCategories.orderBy('order').last();
+  const cat = normalizeFinanceCategory({
+    color: '#C9B8A3',
+    budget: 0,
+    archived: false,
+    ...existing,
+    ...c,
+    id: existing?.id ?? newId(),
+    order: existing?.order ?? (last?.order ?? 0) + 1,
+    createdAt: existing?.createdAt ?? ts,
+    updatedAt: ts,
+  });
+  await db.finCategories.put(cat);
+  return cat;
+}
+
+/** Archiva una categoría (sus movimientos se conservan y siguen contando en su mes). */
+export async function archiveFinanceCategory(id: string, archived = true): Promise<void> {
+  await db.finCategories.update(id, { archived, updatedAt: nowTs() });
+}
+
+export async function saveSavings(g: Partial<SavingsGoal> & Pick<SavingsGoal, 'name'>): Promise<SavingsGoal> {
+  const ts = nowTs();
+  const existing = g.id ? await db.savings.get(g.id) : undefined;
+  const sv = normalizeSavings({
+    target: 0,
+    note: '',
+    archived: false,
+    ...existing,
+    ...g,
+    id: existing?.id ?? newId(),
+    order: existing?.order ?? Date.now(),
+    createdAt: existing?.createdAt ?? ts,
+    updatedAt: ts,
+  });
+  await db.savings.put(sv);
+  return sv;
+}
+
+/** Aportar (monto > 0) o retirar (monto < 0) de un apartado. No permite dejar saldo negativo. */
+export async function addSavingsMove(savingsId: string, amount: number, date: string, note = ''): Promise<SavingsMove> {
+  return db.transaction('rw', [db.savings, db.savingsMoves], async () => {
+    if (!(await db.savings.get(savingsId))) throw new Error('El apartado ya no existe.');
+    const amt = Math.round(amount);
+    if (!amt) throw new Error('Indica un monto.');
+    if (amt < 0) {
+      const balance = (await db.savingsMoves.where('savingsId').equals(savingsId).toArray()).reduce((n, m) => n + m.amount, 0);
+      if (balance + amt < 0) throw new Error('No puedes retirar más de lo que llevas ahorrado en este apartado.');
+    }
+    const m: SavingsMove = { id: newId(), savingsId, amount: amt, date, note: note.slice(0, LIMITS.description), createdAt: nowTs() };
+    await db.savingsMoves.add(m);
+    return m;
+  });
+}
+
+export async function deleteSavingsMove(id: string): Promise<SavingsMove | null> {
+  const m = await db.savingsMoves.get(id);
+  if (m) await db.savingsMoves.delete(id);
+  return m ?? null;
+}
+
+export async function deleteSavings(id: string): Promise<{ goal: SavingsGoal; moves: SavingsMove[] } | null> {
+  return db.transaction('rw', [db.savings, db.savingsMoves], async () => {
+    const goal = await db.savings.get(id);
+    if (!goal) return null;
+    const moves = await db.savingsMoves.where('savingsId').equals(id).toArray();
+    await db.savingsMoves.bulkDelete(moves.map((m) => m.id));
+    await db.savings.delete(id);
+    return { goal, moves };
+  });
+}
+
+export async function restoreSavings(d: { goal: SavingsGoal; moves: SavingsMove[] }): Promise<void> {
+  await db.transaction('rw', [db.savings, db.savingsMoves], async () => {
+    await db.savings.put(d.goal);
+    await db.savingsMoves.bulkPut(d.moves);
+  });
+}
+
+export async function saveFixed(f: Partial<FixedExpense> & Pick<FixedExpense, 'name' | 'amount' | 'day'>): Promise<FixedExpense> {
+  const ts = nowTs();
+  const existing = f.id ? await db.fixedExpenses.get(f.id) : undefined;
+  const fx = normalizeFixed({
+    categoryId: null,
+    active: true,
+    note: '',
+    ...existing,
+    ...f,
+    id: existing?.id ?? newId(),
+    order: existing?.order ?? Date.now(),
+    createdAt: existing?.createdAt ?? ts,
+    updatedAt: ts,
+  });
+  await db.fixedExpenses.put(fx);
+  return fx;
+}
+
+export async function deleteFixed(id: string): Promise<FixedExpense | null> {
+  // Los pagos ya registrados se conservan como gastos normales.
+  const f = await db.fixedExpenses.get(id);
+  if (f) await db.fixedExpenses.delete(id);
+  return f ?? null;
+}
+
+/** Registra el pago del mes de un gasto fijo como gasto. Idempotente: no duplica si ya está pagado. */
+export async function payFixed(fixedId: string, month: string, date: string, amount?: number): Promise<Transaction> {
+  return db.transaction('rw', [db.fixedExpenses, db.transactions], async () => {
+    const f = await db.fixedExpenses.get(fixedId);
+    if (!f) throw new Error('El gasto fijo ya no existe.');
+    const existing = (await db.transactions.where('fixedId').equals(fixedId).toArray()).find((t) => t.date.slice(0, 7) === month);
+    if (existing) return existing;
+    const ts = nowTs();
+    const t = normalizeTransaction({ id: newId(), kind: 'expense', amount: amount ?? f.amount, date, categoryId: f.categoryId, note: f.name, fixedId, createdAt: ts, updatedAt: ts });
+    await db.transactions.add(t);
+    return t;
   });
 }

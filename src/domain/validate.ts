@@ -1,5 +1,10 @@
 import { isValidISODate, isValidTime } from './dates';
 import type {
+  FinanceCategory,
+  FixedExpense,
+  SavingsGoal,
+  SavingsMove,
+  Transaction,
   Goal,
   Habit,
   HabitLog,
@@ -406,5 +411,99 @@ export function normalizeJournal(v: unknown): (JournalEntry & { id: string }) | 
     gratitude: str(v.gratitude, LIMITS.description),
     proud: str(v.proud, LIMITS.description),
     updatedAt: ts(v.updatedAt, new Date().toISOString()),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Finanzas                                                             */
+/* ------------------------------------------------------------------ */
+
+const cents = (v: unknown, fallback = 0): number => {
+  const n = typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : fallback;
+  return Math.max(-1e13, Math.min(1e13, n));
+};
+const kind = (v: unknown): 'expense' | 'income' => (v === 'income' ? 'income' : 'expense');
+
+export function normalizeFinanceCategory(v: unknown, now = new Date().toISOString()): FinanceCategory {
+  if (!isObj(v) || !isId(v.id)) throw new ValidationError('Una categoría de finanzas no tiene identificador.');
+  const name = str(v.name, LIMITS.name).trim();
+  if (!name) throw new ValidationError(`La categoría ${v.id} no tiene nombre.`);
+  const createdAt = ts(v.createdAt, now);
+  return {
+    id: v.id,
+    name,
+    kind: kind(v.kind),
+    color: color(v.color, '#C9B8A3'),
+    budget: Math.max(0, cents(v.budget)),
+    order: num(v.order, 0),
+    archived: v.archived === true,
+    createdAt,
+    updatedAt: ts(v.updatedAt, createdAt),
+  };
+}
+
+export function normalizeTransaction(v: unknown, now = new Date().toISOString()): Transaction {
+  if (!isObj(v) || !isId(v.id)) throw new ValidationError('Un movimiento no tiene identificador.');
+  const amount = cents(v.amount);
+  if (amount <= 0) throw new ValidationError(`El movimiento ${v.id} no tiene un monto válido.`);
+  if (!isValidISODate(v.date)) throw new ValidationError(`El movimiento ${v.id} no tiene fecha válida.`);
+  const createdAt = ts(v.createdAt, now);
+  return {
+    id: v.id,
+    kind: kind(v.kind),
+    amount,
+    date: v.date,
+    categoryId: idOrNull(v.categoryId),
+    note: str(v.note, LIMITS.description),
+    fixedId: idOrNull(v.fixedId),
+    createdAt,
+    updatedAt: ts(v.updatedAt, createdAt),
+  };
+}
+
+export function normalizeSavings(v: unknown, now = new Date().toISOString()): SavingsGoal {
+  if (!isObj(v) || !isId(v.id)) throw new ValidationError('Un apartado de ahorro no tiene identificador.');
+  const name = str(v.name, LIMITS.name).trim();
+  if (!name) throw new ValidationError(`El apartado ${v.id} no tiene nombre.`);
+  const createdAt = ts(v.createdAt, now);
+  return {
+    id: v.id,
+    name,
+    color: color(v.color, '#9FD3A8'),
+    target: Math.max(0, cents(v.target)),
+    dueDate: isValidISODate(v.dueDate) ? v.dueDate : null,
+    note: str(v.note, LIMITS.description),
+    archived: v.archived === true,
+    order: num(v.order, 0),
+    createdAt,
+    updatedAt: ts(v.updatedAt, createdAt),
+  };
+}
+
+export function normalizeSavingsMove(v: unknown): SavingsMove | null {
+  if (!isObj(v) || !isId(v.id) || !isId(v.savingsId) || !isValidISODate(v.date)) return null;
+  const amount = cents(v.amount);
+  if (!amount) return null;
+  return { id: v.id, savingsId: v.savingsId, amount, date: v.date, note: str(v.note, LIMITS.description), createdAt: ts(v.createdAt, new Date().toISOString()) };
+}
+
+export function normalizeFixed(v: unknown, now = new Date().toISOString()): FixedExpense {
+  if (!isObj(v) || !isId(v.id)) throw new ValidationError('Un gasto fijo no tiene identificador.');
+  const name = str(v.name, LIMITS.name).trim();
+  if (!name) throw new ValidationError(`El gasto fijo ${v.id} no tiene nombre.`);
+  const amount = cents(v.amount);
+  if (amount <= 0) throw new ValidationError(`El gasto fijo “${name}” no tiene monto válido.`);
+  const createdAt = ts(v.createdAt, now);
+  return {
+    id: v.id,
+    name,
+    amount,
+    day: Math.min(31, Math.max(1, Math.floor(num(v.day, 1)))),
+    categoryId: idOrNull(v.categoryId),
+    active: v.active !== false,
+    note: str(v.note, LIMITS.description),
+    order: num(v.order, 0),
+    createdAt,
+    updatedAt: ts(v.updatedAt, createdAt),
   };
 }

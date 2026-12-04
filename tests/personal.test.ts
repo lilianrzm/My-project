@@ -118,7 +118,7 @@ describe('respaldo v3', () => {
     const json = JSON.stringify(await buildBackup('t'));
     await Promise.all([db.goals.clear(), db.habits.clear(), db.habitLogs.clear(), db.journal.clear(), db.tasks.clear()]);
     const parsed = parseBackup(json);
-    expect(parsed.meta.formatVersion).toBe(3);
+    expect(parsed.meta.formatVersion).toBe(4);
     await importBackup(parsed, 'merge');
     expect(await db.goals.count()).toBe(1);
     expect((await db.habits.get(h.id))!.weekdays).toEqual([1, 2]);

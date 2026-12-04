@@ -10,14 +10,15 @@ import { TaskList } from '../components/TaskList';
 import { EmptyState, ProgressBar, ProgressRing } from '../components/ui';
 import { JournalCard } from '../components/Journal';
 import { HabitCheck } from './Habits';
+import { FinanceGlance } from './Finances';
 
 const SUBTITLES = [
-  '¡Hoy puede ser un gran día! ✨',
-  'Un paso a la vez, a tu ritmo. 🌱',
-  'Haz espacio para lo que te importa. 🌸',
-  'Pequeños pasos, grandes logros. 💫',
-  'Hoy también cuenta. ☀️',
-  'Celebra cada avance, por pequeño que sea. 🎉',
+  '¡Hoy puede ser un gran día!',
+  'Un paso a la vez, a tu ritmo.',
+  'Haz espacio para lo que te importa.',
+  'Pequeños pasos, grandes logros.',
+  'Hoy también cuenta.',
+  'Celebra cada avance, por pequeño que sea.',
 ];
 
 export function Dashboard() {
@@ -79,7 +80,7 @@ export function Dashboard() {
         <p className="eyebrow">{formatLong(today)}</p>
         <h1 className="display hero-title" tabIndex={-1} data-page-title>
           {g.text}
-          {name ? `, ${name}` : ''} <span aria-hidden="true">{g.emoji}</span>
+          {name ? `, ${name}` : ''}
         </h1>
         <p className="hero-sub">{subtitle}</p>
         {streak > 0 && (
@@ -100,15 +101,13 @@ export function Dashboard() {
               onClick={() => (total ? navigate({ name: 'today' }) : openQuickAdd({ categoryId: c.id, todayDate: today }))}
             >
               <span className="area-card-top">
-                <span className="area-emoji" aria-hidden="true">
-                  {c.emoji}
-                </span>
+                <span className="area-dot" aria-hidden="true" />
                 <span className="area-name">{c.name}</span>
               </span>
               {total ? (
                 <>
                   <span className="area-count">
-                    {done} de {total} hoy {done === total && '🎉'}
+                    {done} de {total} hoy
                   </span>
                   <span className="area-bar" aria-hidden="true">
                     <span style={{ width: `${(done / total) * 100}%` }} />
@@ -142,7 +141,7 @@ export function Dashboard() {
               <p className="summary-big">
                 {stats.todays.length === 0
                   ? stats.doneToday.length
-                    ? '¡Todo listo! 🎉'
+                    ? '¡Todo listo!'
                     : 'Día despejado'
                   : `${stats.todays.length} por hacer`}
               </p>
@@ -192,7 +191,7 @@ export function Dashboard() {
             tasks={stats.todays.slice(0, 6)}
             label="Pendientes de hoy"
             empty={
-              <EmptyState title={stats.doneToday.length ? '¡Lo lograste todo hoy! 🌟' : 'Un día despejado'}>
+              <EmptyState title={stats.doneToday.length ? '¡Lo lograste todo hoy!' : 'Un día despejado'}>
                 {stats.doneToday.length ? 'Tómate un momento para disfrutarlo.' : 'Añade algo arriba o simplemente disfruta el espacio.'}
               </EmptyState>
             }
@@ -216,7 +215,7 @@ export function Dashboard() {
             </div>
             {habitsToday.length === 0 ? (
               <p className="muted small">
-                {habits.length ? 'Hoy no toca ningún hábito. ¡Descansa! 🌙' : <a href={routeHref({ name: 'habits' })}>Crea tu primer hábito</a>}
+                {habits.length ? 'Hoy no toca ningún hábito. ¡Descansa!' : <a href={routeHref({ name: 'habits' })}>Crea tu primer hábito</a>}
               </p>
             ) : (
               <div className="habit-strip">
@@ -263,6 +262,8 @@ export function Dashboard() {
               </ul>
             )}
           </section>
+
+          <FinanceGlance />
 
           <JournalCard date={today} compact />
 

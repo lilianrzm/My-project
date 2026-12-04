@@ -25,7 +25,6 @@ import { Modal, PageHeader, SORT_LABEL } from '../components/ui';
 import { ColorPicker } from './Projects';
 import { Logo } from '../components/Logo';
 import { AppearanceCard } from './SettingsAppearance';
-import { EmojiPicker } from '../components/Pickers';
 import { celebrate } from '../celebrate';
 
 export function SettingsPage() {
@@ -133,7 +132,7 @@ function PreferencesCard() {
               }}
             />
             <span className="switch-track" aria-hidden="true" />
-            Confeti al completar 🎉
+            Confeti al completar
           </label>
         </div>
       </div>
@@ -173,7 +172,13 @@ async function exportExcel(data: ReturnType<typeof useData>, today: string) {
       goalById: new Map(data.goals.map((g) => [g.id, g])),
     },
     { metrics, filters: [], scope: 'all' },
-    { goals: data.goals, habits: data.habits, habitLogs: data.habitLogs, today },
+    {
+      goals: data.goals,
+      habits: data.habits,
+      habitLogs: data.habitLogs,
+      today,
+      finance: { categories: data.finCategories, transactions: data.transactions, savings: data.savings, savingsMoves: data.savingsMoves, fixed: data.fixedExpenses },
+    },
   );
   return deliverFile(new Blob([bytes as BlobPart], { type: XLSX_MIME }), `the-daily-edit-${today}.xlsx`);
 }
@@ -288,7 +293,7 @@ function BackupCard() {
           onClick={async () => {
             try {
               const how = await exportExcel(data, today);
-              if (how !== 'cancelled') toast({ message: 'Excel generado ✨', tone: 'success' });
+              if (how !== 'cancelled') toast({ message: 'Excel generado', tone: 'success' });
             } catch (e) {
               toast({ message: `No se pudo generar el Excel. ${errorMessage(e)}`, tone: 'error' });
             }
@@ -428,6 +433,10 @@ function ImportDialog({
             <dt>Hábitos</dt>
             <dd>{d.habits.length}</dd>
           </div>
+          <div>
+            <dt>Movimientos</dt>
+            <dd>{d.transactions.length}</dd>
+          </div>
         </dl>
         {parsed.warnings.length > 0 && (
           <div className="notice">
@@ -517,13 +526,11 @@ function CategoriesCard() {
 
   return (
     <Card title="Áreas de tu vida">
-      <p className="muted small">Cada área tiene su emoji y su color. El trabajo es un área más.</p>
+      <p className="muted small">Cada área tiene su color. El trabajo es un área más.</p>
       <ul className="manage-list">
         {categories.map((c, i) => (
           <li key={c.id} className="manage-item">
-            <span className="area-badge" style={{ background: c.color }} aria-hidden="true">
-              {c.emoji}
-            </span>
+            <span className="area-badge" style={{ background: c.color }} aria-hidden="true" />
             <span className="manage-name">{c.name}</span>
             <span className="muted small">{countFor(c.id)} tareas</span>
             <div className="manage-actions">
@@ -563,20 +570,18 @@ function CategoryForm({ category, onClose }: { category: Category | 'new' | null
   const { toast } = useFeedback();
   const [name, setName] = useState('');
   const [color, setColor] = useState(SWATCHES[1].value);
-  const [emoji, setEmoji] = useState('✨');
   const [error, setError] = useState('');
   useEffect(() => {
     if (!category) return;
     setName(category === 'new' ? '' : category.name);
     setColor(category === 'new' ? SWATCHES[1].value : category.color);
-    setEmoji(category === 'new' ? '✨' : category.emoji);
     setError('');
   }, [category]);
 
   const submit = async () => {
     try {
-      if (category === 'new') await repo.createCategory(name, color, emoji);
-      else if (category) await repo.updateCategory(category.id, { name: name.trim(), color, emoji });
+      if (category === 'new') await repo.createCategory(name, color);
+      else if (category) await repo.updateCategory(category.id, { name: name.trim(), color });
       toast({ message: 'Área guardada', tone: 'success' });
       onClose();
     } catch (e) {
@@ -602,10 +607,6 @@ function CategoryForm({ category, onClose }: { category: Category | 'new' | null
             {error}
           </p>
         )}
-        <fieldset className="field">
-          <legend className="field-label">Emoji</legend>
-          <EmojiPicker value={emoji} onChange={setEmoji} />
-        </fieldset>
         <fieldset className="field">
           <legend className="field-label">Color</legend>
           <ColorPicker value={color} onChange={setColor} />
@@ -842,7 +843,7 @@ function InstallCard() {
   return (
     <Card title="Instalar en tu iPad">
       {standalone ? (
-        <p className="muted">Ya estás usando The Daily Edit como app instalada. ✓</p>
+        <p className="muted">Ya estás usando The Daily Edit como app instalada.</p>
       ) : (
         <ol className="steps">
           <li>

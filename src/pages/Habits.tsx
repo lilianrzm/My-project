@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Archive, ArchiveRestore, Check, Flame, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useData } from '../state/data';
 import { useFeedback, useUI } from '../state/ui';
@@ -69,15 +69,15 @@ export function HabitsPage() {
   }, [habits, habitLogs]);
   const doneToday = todays.filter((h) => doneByHabit.get(h.id)?.has(today)).length;
 
-  // Celebración grande al completar todos los hábitos del día
-  const [allDoneShown, setAllDoneShown] = useState(false);
+  // Celebración grande solo en el momento en que completas el último hábito del día
+  // (no al abrir la página si ya estaban todos hechos).
+  const prevDone = useRef(doneToday);
   useEffect(() => {
-    if (todays.length && doneToday === todays.length && !allDoneShown) {
-      setAllDoneShown(true);
+    if (todays.length && doneToday === todays.length && prevDone.current < doneToday) {
       celebrate({ amount: 'big' });
-      toast({ message: '¡Todos tus hábitos de hoy! 🌟', tone: 'success' });
+      toast({ message: '¡Cumpliste todos tus hábitos de hoy!', tone: 'success' });
     }
-    if (doneToday < todays.length) setAllDoneShown(false);
+    prevDone.current = doneToday;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doneToday, todays.length]);
 
@@ -95,7 +95,7 @@ export function HabitsPage() {
       <PageHeader
         eyebrow="Constancia"
         title="Hábitos"
-        subtitle={todays.length ? `Hoy: ${doneToday} de ${todays.length} ${doneToday === todays.length ? '🌟' : ''}` : 'Pequeñas acciones que, repetidas, te transforman.'}
+        subtitle={todays.length ? `Hoy: ${doneToday} de ${todays.length}` : 'Pequeñas acciones que, repetidas, te transforman.'}
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setEditing({})}>
             <Plus size={17} aria-hidden="true" /> Nuevo hábito
@@ -258,7 +258,7 @@ function HabitForm({ value, weekStart, onClose }: { value: Habit | Partial<Habit
       const data = { title: title.trim(), emoji, color, categoryId: area, weekdays: days };
       if (isEdit) await repo.updateHabit((value as Habit).id, data);
       else await repo.createHabit(data);
-      toast({ message: isEdit ? 'Hábito actualizado' : '¡Nuevo hábito! 🌱', tone: 'success' });
+      toast({ message: isEdit ? 'Hábito actualizado' : 'Hábito creado', tone: 'success' });
       onClose();
     } catch (e) {
       setError(errorMessage(e));

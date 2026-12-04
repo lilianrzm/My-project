@@ -34,7 +34,7 @@ describe('migración v1 → v2', () => {
     expect(t.responsible).toBe('');
     expect(t.customValues).toEqual({});
     expect(t.subtasks[0]).toMatchObject({ id: 's', done: true, completedAt: null });
-    expect(nu.verno).toBe(3);
+    expect(nu.verno).toBe(4);
     expect((await nu.meta.get('preMigration-v2'))?.value).toBeTruthy();
     nu.close();
     await db.open();

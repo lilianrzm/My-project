@@ -89,6 +89,7 @@ export function allColumns(customFields: CustomField[]): Column[] {
 export function displayCell(v: CellValue): string {
   if (v === null || v === undefined) return '';
   if (typeof v === 'boolean') return v ? 'Sí' : 'No';
+  if (typeof v === 'object' && 'money' in v) return String(v.money / 100);
   if (typeof v === 'object') return v.date.split('-').reverse().join('/');
   return String(v);
 }
@@ -96,6 +97,7 @@ export function displayCell(v: CellValue): string {
 /** Clave comparable para ordenar. */
 export function sortKey(v: CellValue): string | number {
   if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'object' && 'money' in v) return v.money;
   if (typeof v === 'object') return v.date;
   if (typeof v === 'boolean') return v ? 1 : 0;
   return typeof v === 'number' ? v : v.toLocaleLowerCase('es-MX');

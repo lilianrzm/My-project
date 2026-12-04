@@ -22,9 +22,26 @@ Aplicación personal de tareas, proyectos y planificación diaria, diseñada pri
 
 ### Atajos con teclado externo
 
-`N` nueva tarea · `/` o `⌘K` buscar · `⌘S` o `⌘Enter` guardar y cerrar la tarea · `Esc` cerrar · `Alt+↑/↓` mover tarea o subtarea · `G` y luego `H`/`I`/`P`/`C`/`U`/`D`/`B`/`M`/`A` para ir a Hoy, Inbox, Proyectos, Calendario, Próximamente, Inicio, Hábitos, Metas o Mis logros.
+`N` nueva tarea · `/` o `⌘K` buscar · `⌘S` o `⌘Enter` guardar y cerrar la tarea · `Esc` cerrar · `Alt+↑/↓` mover tarea o subtarea · `G` y luego `H`/`I`/`P`/`C`/`U`/`D`/`B`/`M`/`F`/`A` para ir a Hoy, Inbox, Proyectos, Calendario, Próximamente, Inicio, Hábitos, Metas, Finanzas o Mis logros.
 
 ---
+
+## Versión 3.1: Finanzas y menos emojis
+
+**Finanzas** (nueva sección, todo en pesos MXN, guardado solo en tu iPad):
+
+- **Movimientos**: registra gastos e ingresos con monto, categoría, fecha y nota. Se editan o eliminan (con deshacer), y se buscan y filtran por mes, tipo o categoría.
+- **Resumen del mes**: ingresos, gastos, ahorrado y **disponible** (ingresos − gastos − ahorro), con selector de mes.
+- **Presupuesto mensual** por categoría: barra con lo gastado, aviso al llegar al 80 % y aviso si te pasas. Las categorías se editan, se les cambia el color y se archivan.
+- **Ahorros**: apartados (fondo de emergencia, viaje…) con meta opcional y fecha. Puedes aportar o retirar, pero no retirar más de lo ahorrado, y cada apartado guarda su historial.
+- **Gastos fijos**: renta, internet, suscripciones… con día de pago. Cada mes muestra si ya está pagado, si vence pronto (5 días o menos) o si se venció. Con **Marcar pagado** se registra el gasto, sin duplicarlo aunque lo marques dos veces. Los meses cortos usan su último día.
+- El **Inicio** muestra lo gastado, lo disponible y los pagos que se acercan. **Exportar a Excel** añade las hojas Movimientos, Ahorros y Gastos fijos (con formato de moneda). Los respaldos (formato 4) incluyen todo.
+- Los montos se guardan en **centavos enteros**: las sumas nunca se descuadran por redondeo.
+- La app no envía notificaciones; los recordatorios aparecen dentro de la app.
+
+**Menos emojis**: se quitaron de saludos, frases y avisos, de las etiquetas de las tareas y de las áreas (ahora se distinguen solo por su color). Los hábitos y las metas conservan su emoji. La celebración de “todos los hábitos del día” solo aparece en el momento de completarlos.
+
+**Datos**: esquema IndexedDB v4 (solo añade las tablas de finanzas). Pruebas: 59 unitarias y 120 comprobaciones de extremo a extremo.
 
 ## Versión 3.0: personal, alegre y enfocada en tus logros
 

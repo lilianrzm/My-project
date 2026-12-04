@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Activity, Attachment, Category, CustomField, FileBlob, Goal, Habit, HabitLog, JournalEntry, MetaRow, Project, SettingRow, Tag, Task } from '../domain/types';
+import type { Activity, Attachment, Category, CustomField, FileBlob, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, MetaRow, Project, SavingsGoal, SavingsMove, SettingRow, Tag, Task, Transaction } from '../domain/types';
 
 /**
  * Base de datos local (IndexedDB) de The Daily Edit.
@@ -10,7 +10,7 @@ import type { Activity, Attachment, Category, CustomField, FileBlob, Goal, Habit
  * queda en la versión anterior sin pérdida de datos.
  */
 export const DB_NAME = 'the-daily-edit';
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export class DailyEditDB extends Dexie {
   tasks!: EntityTable<Task, 'id'>;
@@ -28,6 +28,11 @@ export class DailyEditDB extends Dexie {
   habits!: EntityTable<Habit, 'id'>;
   habitLogs!: EntityTable<HabitLog, 'id'>;
   journal!: EntityTable<JournalEntry, 'date'>;
+  finCategories!: EntityTable<FinanceCategory, 'id'>;
+  transactions!: EntityTable<Transaction, 'id'>;
+  savings!: EntityTable<SavingsGoal, 'id'>;
+  savingsMoves!: EntityTable<SavingsMove, 'id'>;
+  fixedExpenses!: EntityTable<FixedExpense, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -126,6 +131,15 @@ export class DailyEditDB extends Dexie {
           await tx.table('settings').put({ ...row, value: { ...row.value, appearance: { font: 'playful', palette: 'sorbet', radius: 'round' } } });
         }
       });
+
+    // v4 (finanzas): solo AÑADE tablas nuevas; no toca los datos existentes.
+    this.version(4).stores({
+      finCategories: 'id, order',
+      transactions: 'id, date, categoryId, fixedId',
+      savings: 'id, order',
+      savingsMoves: 'id, savingsId, date',
+      fixedExpenses: 'id, order',
+    });
   }
 }
 

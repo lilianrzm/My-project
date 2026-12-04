@@ -52,7 +52,7 @@ export function AreaChips({ value, onChange, allowNone = true }: { value: string
           style={{ '--area': c.color } as React.CSSProperties}
           onClick={() => onChange(value === c.id ? null : c.id)}
         >
-          <span aria-hidden="true">{c.emoji}</span> {c.name}
+          <span className="dot" style={{ background: c.color }} aria-hidden="true" /> {c.name}
         </button>
       ))}
     </div>

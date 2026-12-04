@@ -398,7 +398,7 @@ function TaskDetail({ task, expanded, onToggleExpand, onClose }: { task: Task; e
           <option value="">Sin área</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.emoji} {c.name}
+              {c.name}
             </option>
           ))}
         </select>

@@ -397,3 +397,75 @@ export const EMOJI_CHOICES = [
   '🎵', '💼', '💻', '💸', '🏠', '🧺', '🪴', '🐾', '❤️', '👯',
   '✈️', '🎯', '⭐', '✨', '🌸', '☀️', '🌙', '🧠', '📷', '🍳',
 ];
+
+/* ------------------------------------------------------------------ */
+/* Finanzas personales (todo en pesos MXN; montos en CENTAVOS enteros)  */
+/* ------------------------------------------------------------------ */
+
+export type MoneyKind = 'expense' | 'income';
+
+export interface FinanceCategory {
+  id: string;
+  name: string;
+  kind: MoneyKind;
+  color: string;
+  /** Presupuesto mensual en centavos (0 = sin presupuesto). Solo gastos. */
+  budget: number;
+  order: number;
+  archived: boolean;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface Transaction {
+  id: string;
+  kind: MoneyKind;
+  /** Centavos, siempre positivo. */
+  amount: number;
+  date: ISODate;
+  categoryId: string | null;
+  note: string;
+  /** Si es el pago de un gasto fijo, su id. */
+  fixedId: string | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  color: string;
+  /** Meta en centavos (0 = sin meta). */
+  target: number;
+  dueDate: ISODate | null;
+  note: string;
+  archived: boolean;
+  order: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+/** Aportación (+) o retiro (−) de un apartado de ahorro, en centavos. */
+export interface SavingsMove {
+  id: string;
+  savingsId: string;
+  amount: number;
+  date: ISODate;
+  note: string;
+  createdAt: Timestamp;
+}
+
+/** Pago que se repite cada mes (renta, internet, suscripciones…). */
+export interface FixedExpense {
+  id: string;
+  name: string;
+  amount: number;
+  /** Día del mes en que se paga (1–31; en meses cortos, el último día). */
+  day: number;
+  categoryId: string | null;
+  active: boolean;
+  note: string;
+  order: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}

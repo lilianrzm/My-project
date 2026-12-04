@@ -28,7 +28,7 @@ function useAchieve() {
       const { achieved } = await repo.updateGoal(g.id, patch);
       if (achieved) {
         celebrate({ amount: 'big' });
-        toast({ message: `¡Meta lograda! ${g.emoji} ${g.title} 🏆`, tone: 'success', duration: 6000 });
+        toast({ message: `¡Meta lograda! ${g.title}`, tone: 'success', duration: 6000 });
       }
     } catch (e) {
       toast({ message: errorMessage(e), tone: 'error' });
@@ -49,7 +49,7 @@ export function GoalsPage() {
       <PageHeader
         eyebrow="Lo que quiero lograr"
         title="Metas"
-        subtitle={active.length ? `${active.length} en camino${achieved.length ? ` · ${achieved.length} logradas 🏆` : ''}` : 'Pon nombre a lo que sueñas y avanza paso a paso.'}
+        subtitle={active.length ? `${active.length} en camino${achieved.length ? ` · ${achieved.length} logradas` : ''}` : 'Pon nombre a lo que sueñas y avanza paso a paso.'}
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
             <Plus size={17} aria-hidden="true" /> Nueva meta
@@ -82,7 +82,7 @@ export function GoalsPage() {
       )}
 
       {achieved.length > 0 && (
-        <Section title="Logradas 🏆" count={achieved.length}>
+        <Section title="Logradas" count={achieved.length}>
           <ul className="goal-grid">
             {achieved.map((g) => (
               <li key={g.id}>
@@ -147,7 +147,7 @@ function GoalCard({ goal: g, onEdit }: { goal: Goal; onEdit: () => void }) {
           <h3 className="goal-title">{g.title}</h3>
           {area && (
             <span className="tag tag-cat" style={{ '--tag-color': area.color } as CSSProperties}>
-              {area.emoji} {area.name}
+              {area.name}
             </span>
           )}
         </div>
@@ -168,7 +168,7 @@ function GoalCard({ goal: g, onEdit }: { goal: Goal; onEdit: () => void }) {
       <div className="goal-progress">
         <div className="goal-ring">
           <ProgressRing value={p.pct / 100} size={64} label={`Progreso: ${p.pct}%`} />
-          <span className="goal-pct">{done ? '🏆' : `${p.pct}%`}</span>
+          <span className="goal-pct">{done ? <Trophy size={20} aria-label="Lograda" /> : `${p.pct}%`}</span>
         </div>
         <div className="goal-meta">
           <span className="goal-label">{p.label}</span>
@@ -279,7 +279,7 @@ function GoalForm({ goal, onClose }: { goal: Goal | 'new' | null; onClose: () =>
     try {
       if (goal === 'new') await repo.createGoal(data);
       else if (goal) await repo.updateGoal(goal.id, data);
-      toast({ message: goal === 'new' ? '¡Meta creada! Vamos por ella 💫' : 'Meta actualizada', tone: 'success' });
+      toast({ message: goal === 'new' ? 'Meta creada. ¡Vamos por ella!' : 'Meta actualizada', tone: 'success' });
       onClose();
     } catch (e) {
       setError(errorMessage(e));

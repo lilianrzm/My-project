@@ -36,6 +36,7 @@ export function useShortcuts() {
           a: { name: 'achievements' },
           b: { name: 'habits' },
           m: { name: 'goals' },
+          f: { name: 'finances' },
         };
         if (map[k]) {
           e.preventDefault();

@@ -3,7 +3,8 @@ import { allColumns, type RecordContext } from '../domain/records';
 import type { Metrics } from '../domain/analytics';
 import { localDateOf } from '../domain/selectors';
 import { bestHabitStreak, goalProgress, habitRate, habitStreak, logSet } from '../domain/personal';
-import type { Goal, Habit, HabitLog, Task } from '../domain/types';
+import type { FinanceCategory, FixedExpense, Goal, Habit, HabitLog, SavingsGoal, SavingsMove, Task, Transaction } from '../domain/types';
+import { savingsBalance } from '../domain/finance';
 
 export interface ExcelSummary {
   metrics: Metrics;
@@ -16,6 +17,13 @@ export interface PersonalData {
   habits: Habit[];
   habitLogs: HabitLog[];
   today: string;
+  finance?: {
+    categories: FinanceCategory[];
+    transactions: Transaction[];
+    savings: SavingsGoal[];
+    savingsMoves: SavingsMove[];
+    fixed: FixedExpense[];
+  };
 }
 
 const GOAL_STATUS: Record<Goal['status'], string> = { active: 'En camino', achieved: 'Lograda', archived: 'Archivada' };
@@ -100,6 +108,40 @@ export function buildActivitiesWorkbook(tasks: Task[], ctx: RecordContext, summa
             h.archived ? 'Pausado' : 'Activo',
           ] as CellValue[];
         }),
+      ],
+    });
+  }
+
+  const fin = personal?.finance;
+  if (fin) {
+    const catName = (id: string | null) => (id ? fin.categories.find((c) => c.id === id)?.name ?? '' : '');
+    sheets.push({
+      name: 'Movimientos',
+      header: true,
+      widths: [12, 10, 26, 14, 40, 12],
+      rows: [
+        ['Fecha', 'Tipo', 'Categoría', 'Monto', 'Nota', 'Gasto fijo'],
+        ...[...fin.transactions]
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .map((t) => [{ date: t.date }, t.kind === 'income' ? 'Ingreso' : 'Gasto', catName(t.categoryId), { money: t.kind === 'income' ? t.amount : -t.amount }, t.note, t.fixedId ? 'Sí' : ''] as CellValue[]),
+      ],
+    });
+    sheets.push({
+      name: 'Ahorros',
+      header: true,
+      widths: [28, 14, 14, 14, 12],
+      rows: [
+        ['Apartado', 'Ahorrado', 'Meta', 'Fecha meta', 'Estado'],
+        ...fin.savings.map((s) => [s.name, { money: savingsBalance(fin.savingsMoves, s.id) }, s.target ? { money: s.target } : null, s.dueDate ? { date: s.dueDate } : null, s.archived ? 'Archivado' : 'Activo'] as CellValue[]),
+      ],
+    });
+    sheets.push({
+      name: 'Gastos fijos',
+      header: true,
+      widths: [28, 14, 10, 26, 10],
+      rows: [
+        ['Gasto fijo', 'Monto mensual', 'Día de pago', 'Categoría', 'Activo'],
+        ...fin.fixed.map((f) => [f.name, { money: f.amount }, f.day, catName(f.categoryId), f.active] as CellValue[]),
       ],
     });
   }

@@ -67,7 +67,7 @@ await page.goto(BASE + '#/settings');
 await page.waitForSelector('.manage-list');
 const cats = await page.locator('.manage-name').allTextContents();
 ok(cats.join('|') === 'Personal|Salud y entrenamiento|Estudios y aprendizaje|Finanzas|Proyectos personales|Trabajo', 'áreas de vida iniciales (el trabajo es un área más)');
-ok((await page.locator('.area-badge').first().innerText()) === '🌿', 'las áreas tienen emoji');
+ok((await page.locator('.area-badge').first().innerText()) === '', 'las áreas se distinguen por color, sin emoji');
 
 // --- Crear tareas ---
 await page.goto(BASE + '#/inbox');
@@ -99,7 +99,7 @@ await page.click('.detail .seg:has-text("Alta")');
 await page.fill('.detail .add-sub input', 'Revisar estado de cuenta');
 await page.keyboard.press('Enter');
 await page.fill('.detail textarea.notes', 'Fecha límite <script>alert(1)</script> el día 5');
-await page.locator('.detail select').filter({ has: page.locator('option:has-text("Sin área")') }).selectOption({ label: '💸 Finanzas' });
+await page.locator('.detail select').filter({ has: page.locator('option:has-text("Sin área")') }).selectOption({ label: 'Finanzas' });
 await page.fill('.detail .tag-input', 'casa');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(700);
@@ -208,7 +208,7 @@ ok(/^the-daily-edit-backup-\d{4}-\d{2}-\d{2}\.json$/.test(name), `nombre del res
 const path = `${OUT}/${name}`;
 await download.saveAs(path);
 const backup = JSON.parse(readFileSync(path, 'utf8'));
-ok(backup.format === 'the-daily-edit-backup' && backup.formatVersion === 3 && backup.data.tasks.length === 8, `respaldo contiene versión y todas las tareas (${backup.data.tasks.length})`);
+ok(backup.format === 'the-daily-edit-backup' && backup.formatVersion === 4 && backup.data.tasks.length === 8, `respaldo contiene versión y todas las tareas (${backup.data.tasks.length})`);
 ok(backup.data.projects.length === 1 && backup.data.categories.length === 6 && backup.data.tags.length === 1, 'respaldo contiene proyectos, categorías y etiquetas');
 
 // --- Borrar datos, importar (reemplazo) ---
@@ -285,7 +285,7 @@ ok((await page.evaluate(() => document.documentElement.dataset.palette)) === 'so
 await page.click('#apariencia .ap-option:has-text("Sage & Linen")');
 await page.click('#apariencia .ap-option:has-text("Editorial")');
 await page.click('#apariencia button:has-text("Guardar apariencia")');
-await page.waitForTimeout(300);
+await page.waitForFunction(() => (localStorage.getItem('tde-appearance') || '').includes('sage'), null, { timeout: 5000 });
 await page.reload({ waitUntil: 'domcontentloaded' });
 const early = await page.evaluate(() => [document.documentElement.dataset.palette, document.documentElement.dataset.font].join('|'));
 ok(early === 'sage|editorial', `apariencia persiste sin destello (${early})`);
@@ -299,10 +299,9 @@ ok((await page.locator('text=Campos personalizados').count()) === 0 && (await pa
 // --- Nueva área con emoji ---
 await page.click('button:has-text("Nueva área")');
 await page.fill('.modal input[maxlength="120"]', 'Mascotas');
-await page.click('.modal .emoji-opt[aria-label="🐾"]');
 await page.click('.modal button[type=submit]');
 await page.waitForTimeout(300);
-ok((await page.locator('.manage-item:has-text("Mascotas") .area-badge').innerText()) === '🐾', 'crear un área con emoji');
+ok((await page.locator('.manage-item:has-text("Mascotas")').count()) === 1, 'crear un área');
 
 // --- Tarea con área desde la captura rápida, subtareas y documento ---
 await page.goto(BASE + '#/today');
@@ -312,7 +311,7 @@ await page.fill('.qa-input', 'Bañar a Luna');
 await page.click('.quick-add .area-chip:has-text("Mascotas")');
 await page.click('.quick-add button[type=submit]');
 await page.waitForTimeout(300);
-ok((await page.locator('.task-row:has-text("Bañar a Luna") .tag-cat:has-text("🐾")').count()) === 1, 'la captura rápida asigna el área con un toque');
+ok((await page.locator('.task-row:has-text("Bañar a Luna") .tag-cat:has-text("Mascotas")').count()) === 1, 'la captura rápida asigna el área con un toque');
 ok((await page.locator('.group-toggle:has-text("Mascotas")').count()) === 1, 'Hoy agrupado por área');
 await page.click('text=Bañar a Luna');
 await page.waitForSelector('.detail.is-open');
@@ -425,7 +424,7 @@ const [zipDl] = await Promise.all([page.waitForEvent('download'), page.click('bu
 const zipPath = `${OUT}/${zipDl.suggestedFilename()}`;
 await zipDl.saveAs(zipPath);
 const bk = JSON.parse(strFromU8(unzipSync(readFileSync(zipPath))['backup.json']));
-ok(bk.formatVersion === 3 && bk.data.goals.length === 2 && bk.data.habits.length === 2 && bk.data.habitLogs.length >= 2 && bk.data.journal.length === 1, 'respaldo v3 incluye metas, hábitos, registros y diario');
+ok(bk.formatVersion === 4 && bk.data.goals.length === 2 && bk.data.habits.length === 2 && bk.data.habitLogs.length >= 2 && bk.data.journal.length === 1, 'respaldo v3 incluye metas, hábitos, registros y diario');
 await page.setInputFiles('input[type=file][accept*="zip"]', zipPath);
 await page.waitForSelector('.preview-grid');
 await page.click('.modal button:has-text("Fusionar e importar")');
@@ -442,6 +441,133 @@ await page.waitForSelector('.goal-card', { timeout: 10000 });
 ok(true, 'Metas abre sin conexión');
 await ctx.setOffline(false);
 
+
+// =================== Menos emojis + Finanzas ===================
+{
+  await page.goto(BASE);
+  await page.waitForSelector('.hero');
+  const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2728}]/u;
+  const heroText = await page.locator('.hero').innerText();
+  ok(!emojiRe.test(heroText), 'saludo y frase sin emojis');
+  ok(!emojiRe.test(await page.locator('.area-grid').innerText()), 'tarjetas de áreas sin emojis');
+  ok(!emojiRe.test(await page.locator('.task-list').first().innerText()), 'tareas sin emojis');
+}
+await page.goto(BASE + '#/finances');
+await page.waitForSelector('.page-finance');
+// Ingreso
+await page.click('button:has-text("Registrar ingreso")');
+await page.fill('.modal .money-input input', '20,000');
+await page.click('.modal .area-chip:has-text("Sueldo")');
+await page.click('.modal button[type=submit]');
+await page.waitForTimeout(300);
+// Gastos (con “registrar otro”)
+await page.click('button:has-text("Registrar gasto")');
+await page.fill('.modal .money-input input', '850.50');
+await page.click('.modal .area-chip:has-text("Comida")');
+await page.fill('.modal input[placeholder^="Ej. Súper"]', 'Súper de la semana');
+await page.click('.modal button:has-text("Guardar y registrar otro")');
+await page.waitForTimeout(200);
+await page.fill('.modal .money-input input', '0.1');
+await page.click('.modal .area-chip:has-text("Comida")');
+await page.click('.modal button[type=submit]');
+await page.waitForTimeout(300);
+ok((await page.locator('.fin-income .fin-tile-value').innerText()).includes('20,000.00'), 'registrar un ingreso');
+ok((await page.locator('.fin-expense .fin-tile-value').innerText()).includes('850.60'), 'gastos suman en centavos exactos ($850.60)');
+// Monto inválido
+await page.click('button:has-text("Registrar gasto")');
+await page.fill('.modal .money-input input', 'abc');
+await page.click('.modal button[type=submit]');
+ok(await page.locator('.modal .field-error').isVisible(), 'monto inválido muestra error');
+await page.keyboard.press('Escape');
+// Presupuesto
+await page.click('button:has-text("Categorías y presupuesto")');
+const comida = page.locator('.cat-edit').filter({ has: page.locator('input[value="Comida y súper"]') });
+await comida.locator('.money-input input').fill('1000');
+await comida.locator('button:has-text("Guardar")').click();
+await page.waitForTimeout(200);
+await page.click('.modal button:has-text("Listo")');
+await page.waitForTimeout(200);
+const line = page.locator('.budget-line:has-text("Comida y súper")');
+ok((await line.getAttribute('class')).includes('is-near') && (await line.innerText()).includes('quedan'), 'presupuesto avisa al acercarse al límite (85 %)');
+// Ahorros
+await page.click('.segmented [role=tab]:has-text("Ahorros")');
+await page.click('button:has-text("Nuevo apartado")');
+await page.fill('.modal input[placeholder^="Ej. Fondo"]', 'Viaje a Oaxaca');
+await page.locator('.modal .money-input input').fill('10000');
+await page.click('.modal button[type=submit]');
+await page.waitForTimeout(300);
+await page.click('.savings-card:has-text("Viaje a Oaxaca") button:has-text("Aportar")');
+await page.fill('.modal .money-input input', '2500');
+await page.click('.modal button:has-text("Aportar")');
+await page.waitForTimeout(300);
+ok((await page.locator('.savings-card:has-text("Viaje a Oaxaca") .savings-balance').innerText()).includes('2,500.00'), 'aportar a un apartado');
+await page.click('.savings-card:has-text("Viaje a Oaxaca") button:has-text("Retirar")');
+await page.fill('.modal .money-input input', '9000');
+await page.click('.modal button:has-text("Retirar")');
+ok(await page.locator('.modal .field-error:has-text("más de lo que llevas")').waitFor({ timeout: 3000 }).then(() => true, () => false), 'no permite retirar más de lo ahorrado');
+await page.keyboard.press('Escape');
+ok((await page.locator('.savings-card:has-text("Viaje a Oaxaca")').innerText()).includes('25%'), 'progreso del ahorro hacia su meta');
+await page.screenshot({ path: `${OUT}/fin-savings.png` });
+// Gastos fijos
+await page.click('.segmented [role=tab]:has-text("Gastos fijos")');
+await page.click('button:has-text("Nuevo gasto fijo")');
+await page.fill('.modal input[placeholder^="Ej. Renta"]', 'Internet');
+await page.locator('.modal .money-input input').fill('499');
+const dueDay = String(new Date().getDate());
+await page.fill('.modal input[inputmode=numeric]', dueDay);
+await page.click('.modal button[type=submit]');
+await page.waitForTimeout(300);
+ok((await page.locator('.fixed-row:has-text("Internet") .fixed-state').innerText()).startsWith('Vence hoy'), 'gasto fijo: vence hoy');
+await page.click('.fixed-row:has-text("Internet") button:has-text("Marcar pagado")');
+await page.waitForTimeout(300);
+ok((await page.locator('.fixed-row.is-paid:has-text("Internet")').count()) === 1, 'marcar un gasto fijo como pagado');
+await page.screenshot({ path: `${OUT}/fin-fixed.png` });
+// Resumen y movimientos
+await page.click('.segmented [role=tab]:has-text("Resumen")');
+ok((await page.locator('.fin-expense .fin-tile-value').innerText()).includes('1,349.60'), 'el pago del gasto fijo cuenta como gasto');
+ok((await page.locator('.fin-saved .fin-tile-value').innerText()).includes('2,500.00'), 'el ahorro del mes aparece en el resumen');
+ok((await page.locator('.fin-available .fin-tile-value').innerText()).includes('16,150.40'), 'disponible = ingresos − gastos − ahorro');
+await page.screenshot({ path: `${OUT}/fin-summary.png` });
+await page.click('.segmented [role=tab]:has-text("Movimientos")');
+ok((await page.locator('.tx-row').count()) === 4, 'lista de movimientos del mes');
+await page.click('.tx-row:has-text("Súper de la semana")');
+await page.click('.modal button:has-text("Eliminar")');
+await page.waitForTimeout(200);
+ok((await page.locator('.tx-row').count()) === 3, 'eliminar un movimiento');
+await page.click('.toast:has-text("Movimiento eliminado") .toast-action');
+await page.waitForTimeout(200);
+ok((await page.locator('.tx-row').count()) === 4, 'deshacer la eliminación');
+await page.screenshot({ path: `${OUT}/fin-movements.png` });
+// Mes anterior vacío
+await page.click('button[aria-label="Mes anterior"]');
+ok((await page.locator('.tx-row').count()) === 0, 'cambiar de mes');
+await page.click('button:has-text("Este mes")');
+// Inicio muestra el resumen financiero
+await page.goto(BASE);
+await page.waitForSelector('.fin-glance');
+ok((await page.locator('.fin-glance').innerText()).includes('Gastado'), 'resumen de finanzas en el Inicio');
+// Respaldo y Excel con finanzas
+await page.goto(BASE + '#/settings');
+{
+  const { unzipSync, strFromU8 } = createRequire(import.meta.url)('fflate');
+  const [xl2] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Exportar a Excel")')]);
+  const p2 = `${OUT}/fin-${xl2.suggestedFilename()}`;
+  await xl2.saveAs(p2);
+  const f2 = unzipSync(readFileSync(p2));
+  const wb2 = strFromU8(f2['xl/workbook.xml']);
+  ok(['Movimientos', 'Ahorros', 'Gastos fijos'].every((n) => wb2.includes(`name="${n}"`)), 'Excel incluye movimientos, ahorros y gastos fijos');
+  const [bk2] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Exportar mis datos")')]);
+  const j = JSON.parse(readFileSync(await bk2.path(), 'utf8'));
+  ok(j.formatVersion === 4 && j.data.transactions.length === 4 && j.data.savings.length === 1 && j.data.fixedExpenses.length === 1, 'respaldo v4 incluye las finanzas');
+}
+// Sin conexión
+await ctx.setOffline(true);
+await page.goto(BASE + '#/finances');
+await page.reload();
+await page.waitForSelector('.fin-tiles', { timeout: 10000 });
+ok(true, 'Finanzas abre sin conexión');
+await ctx.setOffline(false);
+
 // --- Responsive ---
 for (const [w, h, label] of [
   [1180, 820, 'ipad-horizontal'],
@@ -449,7 +575,7 @@ for (const [w, h, label] of [
   [390, 844, 'telefono'],
 ]) {
   await page.setViewportSize({ width: w, height: h });
-  for (const r of ['dashboard', 'today', 'habits', 'goals', 'achievements', 'calendar', 'settings']) {
+  for (const r of ['dashboard', 'today', 'habits', 'goals', 'finances', 'achievements', 'calendar', 'settings']) {
     await page.goto(BASE + '#/' + r);
     await page.waitForTimeout(350);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth || document.querySelector('.main').scrollWidth > document.querySelector('.main').clientWidth);

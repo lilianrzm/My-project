@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import type { Category, CustomField, Goal, Habit, HabitLog, JournalEntry, Project, Settings, Tag, Task } from '../domain/types';
+import type { Category, CustomField, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, Project, SavingsGoal, SavingsMove, Settings, Tag, Task, Transaction } from '../domain/types';
 import { DEFAULT_SETTINGS } from '../domain/types';
 import { normalizeSettings } from '../domain/validate';
 
@@ -18,6 +18,12 @@ export interface DataState {
   habits: Habit[];
   habitLogs: HabitLog[];
   journal: JournalEntry[];
+  finCategories: FinanceCategory[];
+  transactions: Transaction[];
+  savings: SavingsGoal[];
+  savingsMoves: SavingsMove[];
+  fixedExpenses: FixedExpense[];
+  finCategoryById: Map<string, FinanceCategory>;
   projectById: Map<string, Project>;
   categoryById: Map<string, Category>;
   tagById: Map<string, Tag>;
@@ -41,6 +47,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
   const habitLogs = useLiveQuery(() => db.habitLogs.toArray(), []);
   const journal = useLiveQuery(() => db.journal.toArray(), []);
+  const finCategories = useLiveQuery(() => db.finCategories.orderBy('order').toArray(), []);
+  const transactions = useLiveQuery(() => db.transactions.toArray(), []);
+  const savings = useLiveQuery(() => db.savings.orderBy('order').toArray(), []);
+  const savingsMoves = useLiveQuery(() => db.savingsMoves.toArray(), []);
+  const fixedExpenses = useLiveQuery(() => db.fixedExpenses.orderBy('order').toArray(), []);
+  const finCategoryById = useMemo(() => new Map((finCategories ?? []).map((c) => [c.id, c])), [finCategories]);
 
   const projectById = useMemo(() => new Map((projects ?? []).map((p) => [p.id, p])), [projects]);
   const categoryById = useMemo(() => new Map((categories ?? []).map((c) => [c.id, c])), [categories]);
@@ -68,12 +80,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
       habits: habits ?? [],
       habitLogs: habitLogs ?? [],
       journal: journal ?? [],
+      finCategories: finCategories ?? [],
+      transactions: transactions ?? [],
+      savings: savings ?? [],
+      savingsMoves: savingsMoves ?? [],
+      fixedExpenses: fixedExpenses ?? [],
+      finCategoryById,
       projectById,
       categoryById,
       tagById,
       tagNames,
     }),
-    [tasks, projects, categories, sortedTags, tags, settings, customFields, goals, habits, habitLogs, journal, projectById, categoryById, tagById, tagNames],
+    [tasks, projects, categories, sortedTags, tags, settings, customFields, goals, habits, habitLogs, journal, finCategories, transactions, savings, savingsMoves, fixedExpenses, finCategoryById, projectById, categoryById, tagById, tagNames],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
