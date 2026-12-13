@@ -60,20 +60,20 @@ function Page() {
 
 const TITLES: Record<string, string> = {
   dashboard: 'Inicio',
-  inbox: 'Inbox',
+  inbox: 'Ideas sueltas',
   today: 'Hoy',
-  upcoming: 'Próximamente',
+  upcoming: 'Lo que viene',
   projects: 'Proyectos',
   project: 'Proyecto',
   calendar: 'Calendario',
-  completed: 'Completadas',
+  completed: 'Lo que he terminado',
   habits: 'Hábitos',
   goals: 'Metas',
   achievements: 'Mis logros',
-  finances: 'Finanzas',
-  review: 'Revisión semanal',
+  finances: 'Mi dinero',
+  review: 'Mi semana',
   search: 'Buscar',
-  settings: 'Configuración',
+  settings: 'Ajustes',
 };
 
 export function App() {

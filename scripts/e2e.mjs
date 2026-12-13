@@ -408,7 +408,29 @@ ok(Number(await page.locator('.win-habits .win-num').innerText()) >= 2, 'Mis log
 ok((await page.locator('.mood-day:has-text("😊")').count()) >= 1, 'ánimo registrado en la tira de 30 días');
 ok((await page.locator('.gratitude-list:has-text("Un paseo al sol")').count()) === 1, 'gratitud registrada');
 ok((await page.locator('.moment-goal').count()) >= 1, 'momentos: meta lograda en la línea de tiempo');
-await page.screenshot({ path: `${OUT}/v3-achievements-e2e.png` });
+await page.screenshot({ path: `${OUT}/v3-achievements-e2e.png`, fullPage: true });
+ok((await page.locator('.my-numbers').innerText()).includes('Hábitos') && (await page.locator('.my-numbers').innerText()).includes('Tu ánimo'), 'Mis logros: tus números (hábitos y ánimo)');
+ok((await page.locator('a:has-text("Todo lo que he terminado")').count()) === 1, 'Mis logros enlaza a lo que he terminado');
+// --- Toque personal ---
+{
+  const nav = (await page.locator('.sidebar .nav-list').first().innerText()).replace(/\s+/g, ' ');
+  ok(['Ideas sueltas', 'Lo que viene', 'Mi dinero', 'Mis logros'].every((x) => nav.includes(x)) && !/Inbox|Próximamente|Completadas|Configuración/.test(nav), 'menú con nombres personales');
+  ok((await page.locator('.sidebar-foot').innerText()).includes('Mi semana') && (await page.locator('.sidebar-foot').innerText()).includes('Anotar algo'), 'Mi semana y “Anotar algo” en el menú');
+  await page.goto(BASE + '#/review');
+  await page.waitForSelector('h1:has-text("Mi semana")');
+  ok((await page.locator('.review-stats').innerText()).includes('😊'), 'Mi semana muestra tu ánimo promedio');
+  ok((await page.locator('.review-stats').innerText()).includes('%'), 'Mi semana muestra el % de hábitos');
+  ok((await page.locator('text=Proyectos sin actividad').count()) === 0, 'Mi semana sin secciones de oficina');
+  ok((await page.locator('.my-numbers').count()) === 1, 'Mi semana con tus números');
+  await page.screenshot({ path: `${OUT}/v4-week.png`, fullPage: true });
+  await page.goto(BASE);
+  await page.waitForSelector('.week-card');
+  ok((await page.locator('.week-card .week-nums').innerText()).includes('😊'), 'Inicio: tu semana en números');
+  await page.screenshot({ path: `${OUT}/v4-home.png`, fullPage: true });
+  await page.goto(BASE + '#/settings');
+  await page.waitForSelector('h1:has-text("Ajustes")');
+  ok(!(await page.locator('.tech-details').getAttribute('open') !== null), 'lo técnico queda guardado en “Detalles técnicos”');
+}
 
 // --- Excel y respaldos v3 ---
 await page.goto(BASE + '#/settings');

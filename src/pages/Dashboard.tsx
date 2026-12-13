@@ -2,9 +2,10 @@ import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, CalendarRange, Flame, Leaf, Plus, Sparkles, Sun, Target } from 'lucide-react';
 import { useData } from '../state/data';
 import { routeHref, useUI } from '../state/ui';
-import { addDays, formatLong, formatRelative, greeting } from '../domain/dates';
+import { addDays, formatLong, formatRelative, greeting, startOfWeek } from '../domain/dates';
 import { completedOn, isForToday, isOverdue, sortTasks } from '../domain/selectors';
-import { activeDays, dayStreak, goalProgress, isScheduled } from '../domain/personal';
+import { activeDays, dayStreak, goalProgress, isScheduled, personalStats } from '../domain/personal';
+import { MOODS } from '../domain/types';
 import { useTaskActions } from '../hooks/useTaskActions';
 import { TaskList } from '../components/TaskList';
 import { EmptyState, ProgressBar, ProgressRing } from '../components/ui';
@@ -22,7 +23,7 @@ const SUBTITLES = [
 ];
 
 export function Dashboard() {
-  const { tasks, settings, categories, habits, habitLogs, goals } = useData();
+  const { tasks, settings, categories, habits, habitLogs, goals, journal } = useData();
   const { today, openQuickAdd, navigate } = useUI();
   const actions = useTaskActions();
   const [quick, setQuick] = useState('');
@@ -56,6 +57,10 @@ export function Dashboard() {
   const habitDoneToday = useMemo(() => new Set(habitLogs.filter((l) => l.date === today).map((l) => l.habitId)), [habitLogs, today]);
   const streak = useMemo(() => dayStreak(activeDays(tasks, habitLogs), today), [tasks, habitLogs, today]);
   const activeGoals = goals.filter((g) => g.status === 'active').slice(0, 3);
+  const week = useMemo(
+    () => personalStats({ tasks, habits, habitLogs, journal }, startOfWeek(today, settings.weekStart), addDays(startOfWeek(today, settings.weekStart), 6), today),
+    [tasks, habits, habitLogs, journal, today, settings.weekStart],
+  );
 
   const totalToday = stats.todays.length + stats.doneToday.length;
   const progress = totalToday ? stats.doneToday.length / totalToday : 0;
@@ -83,6 +88,11 @@ export function Dashboard() {
           {name ? `, ${name}` : ''}
         </h1>
         <p className="hero-sub">{subtitle}</p>
+        {!name && (
+          <a className="hero-name-link small" href={routeHref({ name: 'settings' })}>
+            ¿Cómo quieres que te llame?
+          </a>
+        )}
         {streak > 0 && (
           <p className="streak-pill">
             <Flame size={16} aria-hidden="true" /> {streak === 1 ? '¡Empezaste tu racha!' : `${streak} días seguidos avanzando`}
@@ -289,14 +299,30 @@ export function Dashboard() {
             )}
           </section>
 
-          <a className="card card-link review-link" href={routeHref({ name: 'achievements' })}>
-            <Leaf size={18} aria-hidden="true" />
-            <span>
-              <strong>Mis logros</strong>
-              <span className="muted small"> · mira todo lo que has avanzado</span>
-            </span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </a>
+          <section className="card week-card" aria-labelledby="dash-week">
+            <div className="card-head">
+              <h2 id="dash-week" className="card-title">
+                <Leaf size={18} aria-hidden="true" /> Tu semana
+              </h2>
+              <a className="btn btn-link btn-sm" href={routeHref({ name: 'review' })}>
+                Ver <ArrowRight size={14} aria-hidden="true" />
+              </a>
+            </div>
+            <div className="week-nums">
+              <span>
+                <strong>{week.done}</strong> {week.done === 1 ? 'cosa terminada' : 'cosas terminadas'}
+              </span>
+              <span>
+                <strong>{week.habitPct !== null ? `${week.habitPct}%` : '—'}</strong> de hábitos
+              </span>
+              <span>
+                <strong>{week.moodAvg !== null ? (MOODS.find((m) => m.value === Math.round(week.moodAvg!))?.emoji ?? '—') : '—'}</strong> tu ánimo
+              </span>
+            </div>
+            <a className="small week-more" href={routeHref({ name: 'achievements' })}>
+              Mis logros: todo lo que has avanzado
+            </a>
+          </section>
         </div>
       </div>
     </div>

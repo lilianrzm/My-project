@@ -186,12 +186,12 @@ export function buildActivitiesWorkbook(tasks: Task[], ctx: RecordContext, summa
   const m = summary.metrics;
   const n = (v: number | null) => (v === null ? 'Sin datos suficientes' : v);
   const res: CellValue[][] = [
-    ['The Daily Edit — Resumen', ''],
+    ['Mi resumen · The Daily Edit', ''],
     ['Fecha de exportación', { date: localDateOf(new Date().toISOString()) }],
     ['Tareas exportadas', tasks.length],
     ...summary.filters.map(([k, v]) => [k, v] as CellValue[]),
     [],
-    ['Indicador', 'Valor'],
+    ['Mis números', ''],
     ['Tareas creadas', m.created],
     ['Tareas completadas', m.completed],
     ['Tareas pendientes (hoy)', m.pending],

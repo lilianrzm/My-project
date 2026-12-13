@@ -3,7 +3,7 @@ import Dexie from 'dexie';
 import { db, DailyEditDB } from '../src/db/db';
 import * as repo from '../src/db/repo';
 import { buildBackup, importBackup, parseBackup } from '../src/db/backup';
-import { activeDays, bestHabitStreak, dayStreak, goalProgress, habitRate, habitStreak, isScheduled, logSet } from '../src/domain/personal';
+import { activeDays, bestHabitStreak, dayStreak, goalProgress, habitRate, habitStreak, isScheduled, logSet, personalStats } from '../src/domain/personal';
 import type { Habit } from '../src/domain/types';
 
 beforeEach(async () => {
@@ -129,5 +129,46 @@ describe('respaldo v3', () => {
     await importBackup(parseBackup(json), 'merge');
     expect(await db.habitLogs.count()).toBe(1);
     expect(await db.goals.count()).toBe(1);
+  });
+});
+
+describe('tus números (personalStats)', () => {
+  const at = (d: number, h = 12) => new Date(2026, 11, d, h).toISOString();
+  const done = (title: string, created: number, completed: number, due: string | null) => ({
+    ...repo.buildTask({ title }),
+    status: 'completed' as const,
+    createdAt: at(created),
+    completedAt: at(completed),
+    dueDate: due,
+  });
+  it('a tiempo, días promedio, mejor día, hábitos y ánimo de la semana', () => {
+    const tasks = [
+      done('A', 7, 8, '2026-12-08'), // a tiempo, 1 día, martes
+      done('B', 6, 8, '2026-12-07'), // tarde, 2 días, martes
+      done('C', 9, 9, null), // sin fecha, 0 días, miércoles
+      done('Vieja', 1, 2, null), // fuera de la semana
+    ];
+    const h = habit({ createdAt: at(1) });
+    const habitLogs = ['2026-12-07', '2026-12-08', '2026-12-10'].map((date) => ({ id: date, habitId: 'h', date, at: '' }));
+    const journal = [
+      { date: '2026-12-07', mood: 4 as const, gratitude: '', proud: '', updatedAt: '' },
+      { date: '2026-12-09', mood: 5 as const, gratitude: '', proud: '', updatedAt: '' },
+      { date: '2026-12-10', mood: null, gratitude: 'café', proud: '', updatedAt: '' },
+    ];
+    const s = personalStats({ tasks, habits: [h], habitLogs, journal }, '2026-12-07', '2026-12-13', '2026-12-10');
+    expect(s.done).toBe(3);
+    expect(s.onTimePct).toBe(50);
+    expect(s.avgDays).toBe(1);
+    expect(s.bestWeekday).toBe('martes');
+    // del 7 al 10 (hoy): 4 días programados, 3 cumplidos
+    expect(s.habitsDone).toBe(3);
+    expect(s.habitPct).toBe(75);
+    expect(s.topHabit?.pct).toBe(75);
+    expect(s.moodAvg).toBe(4.5);
+    expect(s.moodDays).toBe(2);
+  });
+  it('sin datos: todo en null o cero', () => {
+    const s = personalStats({ tasks: [], habits: [], habitLogs: [], journal: [] }, '2026-12-07', '2026-12-13', '2026-12-13');
+    expect(s).toMatchObject({ done: 0, onTimePct: null, avgDays: null, habitPct: null, topHabit: null, moodAvg: null, bestWeekday: null });
   });
 });

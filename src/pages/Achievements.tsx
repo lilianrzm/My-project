@@ -1,10 +1,10 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { CheckCircle2, Flame, Heart, Sparkles, Trophy } from 'lucide-react';
 import { useData } from '../state/data';
-import { useUI } from '../state/ui';
+import { routeHref, useUI } from '../state/ui';
 import { addDays, formatLong, formatRelative, startOfMonth, startOfWeek } from '../domain/dates';
 import { localDateOf } from '../domain/selectors';
-import { activeDays, dayStreak } from '../domain/personal';
+import { activeDays, dayStreak, personalStats, type PersonalStats } from '../domain/personal';
 import { MOODS } from '../domain/types';
 import { PageHeader, Section } from '../components/ui';
 import { JournalCard } from '../components/Journal';
@@ -24,7 +24,7 @@ interface Moment {
 
 /** Mis logros: lo que has conseguido, cómo te has sentido y por qué das gracias. */
 export function AchievementsPage() {
-  const { tasks, habitLogs, goals, journal, categoryById, settings } = useData();
+  const { tasks, habits, habitLogs, goals, journal, categoryById, settings } = useData();
   const { today, selectTask } = useUI();
   const [range, setRange] = useState<Range>('week');
 
@@ -60,9 +60,10 @@ export function AchievementsPage() {
     const moodDays = Array.from({ length: 30 }, (_, i) => addDays(today, i - 29)).map((d) => ({ d, mood: journal.find((j) => j.date === d)?.mood ?? null }));
     const gratitude = journal.filter((j) => j.gratitude).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
 
-    return { doneTasks, habitDone, goalsAchieved, streak, areas, moments, moodDays, gratitude };
+    const stats = personalStats({ tasks, habits, habitLogs, journal }, from, today, today);
+    return { doneTasks, habitDone, goalsAchieved, streak, areas, moments, moodDays, gratitude, stats };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, habitLogs, goals, journal, categoryById, today, from]);
+  }, [tasks, habits, habitLogs, goals, journal, categoryById, today, from]);
 
   const max = Math.max(1, ...data.areas.map((a) => a.n));
   const grouped = useMemo(() => {
@@ -92,7 +93,7 @@ export function AchievementsPage() {
         <div className="win win-tasks">
           <CheckCircle2 size={20} aria-hidden="true" />
           <span className="win-num">{data.doneTasks.length}</span>
-          <span className="win-label">tareas completadas</span>
+          <span className="win-label">{data.doneTasks.length === 1 ? 'cosa terminada' : 'cosas terminadas'}</span>
         </div>
         <div className="win win-habits">
           <Sparkles size={20} aria-hidden="true" />
@@ -165,6 +166,18 @@ export function AchievementsPage() {
         </section>
       </div>
 
+      <section className="card" aria-labelledby="ach-numbers">
+        <div className="card-head">
+          <h2 id="ach-numbers" className="card-title">
+            Tus números · {RANGE_LABEL[range].toLowerCase()}
+          </h2>
+          <a className="btn btn-link btn-sm" href={routeHref({ name: 'completed' })}>
+            Todo lo que he terminado
+          </a>
+        </div>
+        <StatsList stats={data.stats} />
+      </section>
+
       <JournalCard date={today} />
 
       <Section title={`Momentos · ${RANGE_LABEL[range].toLowerCase()}`} count={data.moments.length}>
@@ -195,5 +208,32 @@ export function AchievementsPage() {
         )}
       </Section>
     </div>
+  );
+}
+
+const PLURAL_DAY: Record<string, string> = { sábado: 'sábados', domingo: 'domingos' };
+
+/** Lista breve de estadísticas personales; solo muestra lo que tiene datos. */
+export function StatsList({ stats }: { stats: PersonalStats }) {
+  const items: [string, string][] = [];
+  if (stats.onTimePct !== null) items.push(['A tiempo', `${stats.onTimePct}% de lo que tenía fecha lo terminaste en o antes del día`]);
+  if (stats.avgDays !== null) items.push(['De anotarlo a terminarlo', stats.avgDays < 0.5 ? 'casi siempre el mismo día' : `${stats.avgDays.toLocaleString('es-MX')} ${stats.avgDays === 1 ? 'día' : 'días'} en promedio`]);
+  if (stats.bestWeekday) items.push(['Tu día con más avance', `los ${PLURAL_DAY[stats.bestWeekday] ?? stats.bestWeekday}`]);
+  if (stats.habitPct !== null) items.push(['Hábitos', `${stats.habitsDone} ${stats.habitsDone === 1 ? 'vez' : 'veces'} · ${stats.habitPct}% de los días que tocaban`]);
+  if (stats.topHabit) items.push(['Tu hábito más constante', `${stats.topHabit.habit.emoji ? `${stats.topHabit.habit.emoji} ` : ''}${stats.topHabit.habit.title} · ${stats.topHabit.pct}%`]);
+  if (stats.moodAvg !== null) {
+    const m = MOODS.find((x) => x.value === Math.round(stats.moodAvg!));
+    items.push(['Tu ánimo', `${m ? `${m.emoji} ` : ''}${stats.moodAvg.toLocaleString('es-MX')} de 5 · ${stats.moodDays} ${stats.moodDays === 1 ? 'día registrado' : 'días registrados'}`]);
+  }
+  if (!items.length) return <p className="muted small pad">Tus números aparecerán conforme termines cosas, marques hábitos y registres cómo te sientes.</p>;
+  return (
+    <dl className="my-numbers">
+      {items.map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

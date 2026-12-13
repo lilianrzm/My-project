@@ -669,7 +669,7 @@
 
 .review-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--sp-4);
 }
 .stat {
@@ -696,7 +696,7 @@
 }
 @media (max-width: 600px) {
   .review-stats {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -3488,4 +3488,79 @@
   text-decoration: underline dotted;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+/* Tus números */
+.my-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+}
+.my-numbers > div {
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  padding: var(--sp-3) var(--sp-4);
+}
+.my-numbers dt {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.my-numbers dd {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+
+/* Inicio: tu semana */
+.week-nums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 var(--sp-3);
+}
+.week-nums span {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-3);
+}
+.week-nums strong {
+  font-size: var(--fs-lg);
+  color: var(--text);
+  font-family: var(--font-serif);
+}
+.week-more {
+  color: var(--accent-strong);
+}
+.hero-name-link {
+  display: inline-block;
+  margin-top: var(--sp-2);
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Ajustes: lo técnico, guardado aparte */
+.tech-details {
+  margin-top: var(--sp-4);
+}
+.tech-details > summary {
+  cursor: pointer;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  padding: var(--sp-3) var(--sp-2);
+  list-style-position: inside;
+}
+.tech-details[open] > summary {
+  margin-bottom: var(--sp-3);
+}
+.tech-details > .card + .card {
+  margin-top: var(--sp-4);
 }

@@ -67,10 +67,10 @@ export function AppearanceCard() {
                 className="font-sample-title"
                 style={{ fontFamily: `${f.display}, var(--font-system)`, fontStyle: f.id === 'editorial' ? 'italic' : 'normal', fontWeight: f.id === 'clean' ? 600 : f.id === 'playful' ? 500 : 400 }}
               >
-                Good morning
+                Buenos días
               </span>
               <span className="font-sample-body" style={{ fontFamily: `${f.body}, var(--font-system)` }}>
-                Revisar documentación · 3 subtareas
+                Regar las plantas · 3 pasos
               </span>
               <span className="ap-name">
                 {f.name}
