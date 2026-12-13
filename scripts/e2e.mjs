@@ -208,7 +208,7 @@ ok(/^the-daily-edit-backup-\d{4}-\d{2}-\d{2}\.json$/.test(name), `nombre del res
 const path = `${OUT}/${name}`;
 await download.saveAs(path);
 const backup = JSON.parse(readFileSync(path, 'utf8'));
-ok(backup.format === 'the-daily-edit-backup' && backup.formatVersion === 5 && backup.data.tasks.length === 8, `respaldo contiene versión y todas las tareas (${backup.data.tasks.length})`);
+ok(backup.format === 'the-daily-edit-backup' && backup.formatVersion === 6 && backup.data.tasks.length === 8, `respaldo contiene versión y todas las tareas (${backup.data.tasks.length})`);
 ok(backup.data.projects.length === 1 && backup.data.categories.length === 6 && backup.data.tags.length === 1, 'respaldo contiene proyectos, categorías y etiquetas');
 
 // --- Borrar datos, importar (reemplazo) ---
@@ -446,7 +446,7 @@ const [zipDl] = await Promise.all([page.waitForEvent('download'), page.click('bu
 const zipPath = `${OUT}/${zipDl.suggestedFilename()}`;
 await zipDl.saveAs(zipPath);
 const bk = JSON.parse(strFromU8(unzipSync(readFileSync(zipPath))['backup.json']));
-ok(bk.formatVersion === 5 && bk.data.goals.length === 2 && bk.data.habits.length === 2 && bk.data.habitLogs.length >= 2 && bk.data.journal.length === 1, 'respaldo v3 incluye metas, hábitos, registros y diario');
+ok(bk.formatVersion === 6 && bk.data.goals.length === 2 && bk.data.habits.length === 2 && bk.data.habitLogs.length >= 2 && bk.data.journal.length === 1, 'respaldo v3 incluye metas, hábitos, registros y diario');
 await page.setInputFiles('input[type=file][accept*="zip"]', zipPath);
 await page.waitForSelector('.preview-grid');
 await page.click('.modal button:has-text("Fusionar e importar")');
@@ -687,7 +687,7 @@ await page.goto(BASE + '#/settings');
   ok(['Movimientos', 'Ahorros', 'Recurrentes', 'Meses sin intereses', 'Tarjetas'].every((n) => wb2.includes(`name="${n}"`)), 'Excel incluye movimientos, recurrentes, meses sin intereses y tarjetas');
   const [bk2] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Exportar mis datos")')]);
   const j = JSON.parse(readFileSync(await bk2.path(), 'utf8'));
-  ok(j.formatVersion === 5 && j.data.transactions.length === 4 && j.data.cards.length === 1 && j.data.cards[0].balance === 200000 && j.data.cards[0].creditLimit === 5000000 && j.data.installments.length === 1, 'respaldo v5 incluye tarjetas (con saldo y límite) y meses sin intereses');
+  ok(j.formatVersion === 6 && j.data.transactions.length === 4 && j.data.cards.length === 1 && j.data.cards[0].balance === 200000 && j.data.cards[0].creditLimit === 5000000 && j.data.installments.length === 1, 'respaldo v5 incluye tarjetas (con saldo y límite) y meses sin intereses');
 }
 // Sin conexión
 await ctx.setOffline(true);
@@ -697,6 +697,103 @@ await page.waitForSelector('.fin-sheet', { timeout: 10000 });
 ok(true, 'Finanzas abre sin conexión');
 await ctx.setOffline(false);
 
+// =================== Mi visión y estilo diario ===================
+{
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto(BASE + '#/vision');
+  await page.waitForSelector('h1:has-text("Mi visión")');
+  ok((await page.locator('.sidebar .nav-list').first().innerText()).includes('Mi visión'), 'Mi visión en el menú');
+  await page.click('.page-header button:has-text("Nuevo tablero")');
+  await page.fill('.modal input[placeholder^="Ej. Mi 2027"]', 'Mi 2027');
+  await page.fill('.modal input[placeholder^="Ej. Calma"]', 'Calma, salud y aventura');
+  await page.click('.modal button:has-text("Crear tablero")');
+  await page.waitForSelector('h1:has-text("Mi 2027")');
+  ok(page.url().includes('#/vision/'), 'crear un tablero abre el tablero');
+  // Fotos reales (PNG generados con capturas de pantalla)
+  const shot1 = await page.screenshot({ clip: { x: 0, y: 0, width: 640, height: 420 } });
+  const shot2 = await page.screenshot({ clip: { x: 300, y: 100, width: 400, height: 500 } });
+  await page.setInputFiles('input[type=file][accept="image/*"]', [
+    { name: 'playa.png', mimeType: 'image/png', buffer: shot1 },
+    { name: 'casa.png', mimeType: 'image/png', buffer: shot2 },
+  ]);
+  await page.waitForSelector('.toast:has-text("2 fotos agregadas")', { timeout: 10000 });
+  ok((await page.locator('.vb-image').count()) === 2, 'agregar dos fotos a la vez');
+  ok(await page.locator('.vb-image img').first().evaluate((img) => img.complete && img.naturalWidth > 0), 'las fotos se ven');
+  // Frase
+  await page.click('.page-header button:has-text("Frase")');
+  await page.fill('.modal textarea', 'Lo que siembras con calma, florece.');
+  await page.click('.modal .swatch >> nth=2');
+  await page.click('.modal button:has-text("Guardar")');
+  await page.waitForTimeout(300);
+  ok((await page.locator('.vb-quote').innerText()).includes('florece'), 'agregar una frase');
+  // Meta
+  await page.click('.page-header button:has-text("Meta")');
+  await page.click('.modal .seg:has-text("Grande")');
+  await page.click('.modal button:has-text("Guardar")');
+  await page.waitForTimeout(300);
+  ok((await page.locator('.vb-goal.vb-large').count()) === 1 && (await page.locator('.vb-goal .bar, .vb-goal .vb-goal-done').count()) === 1, 'agregar una meta con su avance');
+  // Editar foto: pie, mover y quitar con deshacer
+  await page.locator('.vb-image .vb-item-btn').first().click();
+  await page.fill('.modal input[placeholder^="Ej. Mi viaje"]', 'Mi playa');
+  await page.click('.modal button:has-text("Después")');
+  await page.click('.modal button:has-text("Guardar")');
+  await page.waitForTimeout(300);
+  ok((await page.locator('.vb-item').nth(1).innerText()).includes('Mi playa'), 'pie de foto y mover de lugar');
+  await page.locator('.vb-quote .vb-item-btn').click();
+  await page.click('.modal button:has-text("Quitar")');
+  await page.waitForTimeout(200);
+  ok((await page.locator('.vb-quote').count()) === 0, 'quitar del tablero');
+  await page.click('.toast:has-text("Quitado del tablero") .toast-action');
+  await page.waitForTimeout(300);
+  ok((await page.locator('.vb-quote').count()) === 1, 'deshacer quitar');
+  // Contemplar
+  await page.click('.page-header button[aria-label="Más opciones del tablero"]');
+  await page.click('[role=menuitem]:has-text("Contemplar")');
+  ok(await page.locator('.vb-contemplate').isVisible(), 'modo contemplar en grande');
+  await page.screenshot({ path: `${OUT}/v5-contemplate.png` });
+  await page.keyboard.press('Escape');
+  ok((await page.locator('.vb-contemplate').count()) === 0, 'cerrar contemplar con Escape');
+  await page.screenshot({ path: `${OUT}/v5-board.png`, fullPage: true });
+  // Lista e Inicio
+  await page.click('a.back-link');
+  ok((await page.locator('.vb-cover').innerText()).includes('4 elementos'), 'lista de tableros con portada');
+  await page.goto(BASE);
+  await page.waitForSelector('.vb-glance');
+  ok((await page.locator('.vb-glance').innerText()).includes('Mi 2027') && (await page.locator('.vb-glance img').count()) === 2, 'Inicio muestra tu tablero');
+  // Respaldo completo con fotos
+  await page.goto(BASE + '#/settings');
+  const { unzipSync, strFromU8 } = createRequire(import.meta.url)('fflate');
+  const [zdl] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Respaldo completo")')]);
+  const zfiles = unzipSync(readFileSync(await zdl.path()));
+  const zb = JSON.parse(strFromU8(zfiles['backup.json']));
+  ok(zb.formatVersion === 6 && zb.data.visionBoards.length === 1 && zb.data.visionItems.length === 4 && Object.keys(zfiles).filter((k) => k.startsWith('vision/')).length === 2, 'respaldo completo con tablero y fotos');
+  const [xl3] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Exportar a Excel")')]);
+  ok(strFromU8(unzipSync(readFileSync(await xl3.path()))['xl/workbook.xml']).includes('name="Mi visión"'), 'Excel con hoja «Mi visión»');
+  // Estilo diario
+  await page.click('.diary-preset');
+  await page.click('button:has-text("Guardar apariencia")');
+  await page.waitForTimeout(300);
+  ok((await page.evaluate(() => [document.documentElement.dataset.font, document.documentElement.dataset.palette].join())) === 'diary,paper', 'estilo diario: letra a mano y papel');
+  await page.reload();
+  await page.waitForSelector('.page-settings');
+  ok((await page.evaluate(() => document.documentElement.dataset.font)) === 'diary', 'el estilo diario se conserva al recargar');
+  ok(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('600 32px Caveat') && [...document.fonts].some((f) => f.family.includes('Caveat') && f.status === 'loaded'); }), 'la letra a mano se carga localmente');
+  await page.goto(BASE + '#/vision');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${OUT}/v5-diary-vision.png` });
+  await page.goto(BASE);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${OUT}/v5-diary-home.png` });
+  // Sin conexión
+  await ctx.setOffline(true);
+  await page.goto(BASE + '#/vision');
+  await page.reload();
+  await page.waitForSelector('.vb-cover', { timeout: 10000 });
+  await page.click('.vb-cover');
+  ok(await page.locator('.vb-image img').first().evaluate((img) => new Promise((r) => (img.complete ? r(img.naturalWidth > 0) : img.addEventListener('load', () => r(true))))), 'tableros y fotos sin conexión');
+  await ctx.setOffline(false);
+}
+
 // --- Responsive ---
 for (const [w, h, label] of [
   [1180, 820, 'ipad-horizontal'],
@@ -704,7 +801,7 @@ for (const [w, h, label] of [
   [390, 844, 'telefono'],
 ]) {
   await page.setViewportSize({ width: w, height: h });
-  for (const r of ['dashboard', 'today', 'habits', 'goals', 'finances', 'achievements', 'calendar', 'settings']) {
+  for (const r of ['dashboard', 'today', 'habits', 'goals', 'finances', 'vision', 'achievements', 'calendar', 'settings']) {
     await page.goto(BASE + '#/' + r);
     await page.waitForTimeout(350);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth || document.querySelector('.main').scrollWidth > document.querySelector('.main').clientWidth);

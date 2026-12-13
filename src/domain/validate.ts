@@ -1,5 +1,9 @@
 import { isValidISODate, isValidTime } from './dates';
 import type {
+  VisionBoard,
+  VisionItem,
+  VisionItemKind,
+  VisionItemSize,
   Card,
   Installment,
   FinanceCategory,
@@ -318,8 +322,8 @@ export function normalizeAttachment(v: unknown, now = new Date().toISOString()):
 function normalizeAppearance(v: unknown): Appearance {
   const a = isObj(v) ? v : {};
   return {
-    font: a.font === 'editorial' || a.font === 'clean' ? a.font : DEFAULT_APPEARANCE.font,
-    palette: a.palette === 'olive' || a.palette === 'rose' || a.palette === 'sage' || a.palette === 'blue' ? a.palette : DEFAULT_APPEARANCE.palette,
+    font: a.font === 'editorial' || a.font === 'clean' || a.font === 'diary' ? a.font : DEFAULT_APPEARANCE.font,
+    palette: a.palette === 'olive' || a.palette === 'rose' || a.palette === 'sage' || a.palette === 'blue' || a.palette === 'paper' ? a.palette : DEFAULT_APPEARANCE.palette,
     radius: a.radius === 'soft' ? 'soft' : a.radius === 'round' ? 'round' : DEFAULT_APPEARANCE.radius,
   };
 }
@@ -555,6 +559,53 @@ export function normalizeInstallment(v: unknown, now = new Date().toISOString())
     cardId: idOrNull(v.cardId),
     categoryId: idOrNull(v.categoryId),
     note: str(v.note, LIMITS.description),
+    createdAt,
+    updatedAt: ts(v.updatedAt, createdAt),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Vision boards                                                        */
+/* ------------------------------------------------------------------ */
+
+export function normalizeVisionBoard(v: unknown, now = new Date().toISOString()): VisionBoard {
+  if (!isObj(v) || !isId(v.id)) throw new ValidationError('Un tablero de visión no tiene identificador.');
+  const title = str(v.title, LIMITS.name).trim();
+  if (!title) throw new ValidationError('Ponle un nombre a tu tablero.');
+  const createdAt = ts(v.createdAt, now);
+  return {
+    id: v.id,
+    title,
+    intention: str(v.intention, LIMITS.description),
+    color: color(v.color, '#F2DDE2'),
+    order: num(v.order, 0),
+    archived: v.archived === true,
+    createdAt,
+    updatedAt: ts(v.updatedAt, createdAt),
+  };
+}
+
+const VISION_KINDS: VisionItemKind[] = ['image', 'quote', 'goal'];
+const VISION_SIZES: VisionItemSize[] = ['small', 'medium', 'large'];
+
+export function normalizeVisionItem(v: unknown, now = new Date().toISOString()): VisionItem {
+  if (!isObj(v) || !isId(v.id) || !isId(v.boardId)) throw new ValidationError('Un elemento del tablero no es válido.');
+  const k = VISION_KINDS.includes(v.kind as VisionItemKind) ? (v.kind as VisionItemKind) : 'quote';
+  const text = str(v.text, LIMITS.description);
+  if (k === 'quote' && !text.trim()) throw new ValidationError('Escribe la frase.');
+  const goalId = idOrNull(v.goalId);
+  if (k === 'goal' && !goalId) throw new ValidationError('Elige una meta.');
+  const createdAt = ts(v.createdAt, now);
+  return {
+    id: v.id,
+    boardId: v.boardId,
+    kind: k,
+    text,
+    color: color(v.color, '#FFF1F4'),
+    size: VISION_SIZES.includes(v.size as VisionItemSize) ? (v.size as VisionItemSize) : 'medium',
+    goalId: k === 'goal' ? goalId : null,
+    mime: k === 'image' && typeof v.mime === 'string' && /^image\/[a-z0-9.+-]+$/i.test(v.mime) ? v.mime : k === 'image' ? 'image/jpeg' : null,
+    order: num(v.order, 0),
     createdAt,
     updatedAt: ts(v.updatedAt, createdAt),
   };

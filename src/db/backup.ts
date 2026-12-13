@@ -11,6 +11,7 @@
  * v3 añade: goals, habits, habitLogs, journal.
  * v4 añade: finCategories, transactions, savings, savingsMoves, fixedExpenses (montos en centavos).
  * v5 añade: cards, installments; cardId en movimientos y cargos fijos; kind en recurrentes.
+ * v6 añade: visionBoards, visionItems. En el ZIP, las fotos van en `vision/<id>`.
  * {
  *   "format": "the-daily-edit-backup", "formatVersion": 2, "appVersion": "2.0.0",
  *   "schemaVersion": 2, "exportedAt": "…", "includesFiles": false,
@@ -29,7 +30,7 @@
  */
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate';
 import { db, SCHEMA_VERSION } from './db';
-import type { Card, Installment, Activity, Attachment, Category, CustomField, FileBlob, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, Project, SavingsGoal, SavingsMove, Settings, Tag, Task, Transaction } from '../domain/types';
+import type { Card, Installment, Activity, Attachment, Category, CustomField, FileBlob, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, Project, SavingsGoal, SavingsMove, Settings, Tag, Task, Transaction, VisionBoard, VisionImage, VisionItem } from '../domain/types';
 import {
   ValidationError,
   normalizeActivity,
@@ -51,12 +52,14 @@ import {
   normalizeSettings,
   normalizeTag,
   normalizeTask,
+  normalizeVisionBoard,
+  normalizeVisionItem,
 } from '../domain/validate';
 import { todayISO } from '../domain/dates';
 import { DEFAULT_FIN_CATEGORIES } from './repo';
 
 export const BACKUP_FORMAT = 'the-daily-edit-backup';
-export const BACKUP_FORMAT_VERSION = 5;
+export const BACKUP_FORMAT_VERSION = 6;
 export const MAX_BACKUP_BYTES = 50 * 1024 * 1024;
 export const MAX_ZIP_BYTES = 500 * 1024 * 1024;
 
@@ -80,6 +83,8 @@ export interface BackupData {
   fixedExpenses: FixedExpense[];
   cards: Card[];
   installments: Installment[];
+  visionBoards: VisionBoard[];
+  visionItems: VisionItem[];
 }
 
 export interface BackupFile {
@@ -97,10 +102,12 @@ export interface ParsedBackup {
   data: BackupData;
   /** Contenido de los documentos (solo en respaldos ZIP). */
   files: Map<string, Uint8Array>;
+  /** Fotos de los tableros de visión (solo en respaldos ZIP), por id del elemento. */
+  images: Map<string, Uint8Array>;
   warnings: string[];
 }
 
-const ALL_TABLES = () => [db.tasks, db.projects, db.categories, db.tags, db.settings, db.activity, db.customFields, db.attachments, db.goals, db.habits, db.habitLogs, db.journal, db.finCategories, db.transactions, db.savings, db.savingsMoves, db.fixedExpenses, db.cards, db.installments];
+const ALL_TABLES = () => [db.tasks, db.projects, db.categories, db.tags, db.settings, db.activity, db.customFields, db.attachments, db.goals, db.habits, db.habitLogs, db.journal, db.finCategories, db.transactions, db.savings, db.savingsMoves, db.fixedExpenses, db.cards, db.installments, db.visionBoards, db.visionItems];
 
 export async function collectData(): Promise<BackupData> {
   return db.transaction('r', ALL_TABLES(), async () => ({
@@ -123,6 +130,8 @@ export async function collectData(): Promise<BackupData> {
     fixedExpenses: await db.fixedExpenses.toArray(),
     cards: await db.cards.toArray(),
     installments: await db.installments.toArray(),
+    visionBoards: await db.visionBoards.toArray(),
+    visionItems: await db.visionItems.toArray(),
   }));
 }
 
@@ -157,6 +166,8 @@ export async function buildZipBackup(appVersion: string): Promise<Blob> {
     // Los documentos ya suelen estar comprimidos: se guardan sin recomprimir (más rápido en iPad).
     entries[`files/${f.id}`] = [new Uint8Array(await f.blob.arrayBuffer()), { level: 0 }];
   }
+  const photos = (await db.visionImages.bulkGet(backup.data.visionItems.filter((i) => i.kind === 'image').map((i) => i.id))).filter((f): f is VisionImage => !!f);
+  for (const f of photos) entries[`vision/${f.id}`] = [new Uint8Array(await f.blob.arrayBuffer()), { level: 0 }];
   const out = zipSync(entries);
   return new Blob([out as BlobPart], { type: 'application/zip' });
 }
@@ -179,10 +190,18 @@ export async function parseBackupFile(file: File): Promise<ParsedBackup> {
   if (!json) throw new ValidationError('El ZIP no contiene backup.json: no es un respaldo completo de The Daily Edit.');
   const parsed = parseBackup(strFromU8(json));
   const files = new Map<string, Uint8Array>();
+  const images = new Map<string, Uint8Array>();
   for (const [path, bytes] of Object.entries(entries)) {
     const m = /^files\/([^/]+)$/.exec(path);
     if (m) files.set(m[1], bytes);
+    const v = /^vision\/([^/]+)$/.exec(path);
+    if (v) images.set(v[1], bytes);
   }
+  const photosBefore = parsed.data.visionItems.length;
+  parsed.data.visionItems = parsed.data.visionItems.filter((i) => i.kind !== 'image' || images.has(i.id));
+  const photosMissing = photosBefore - parsed.data.visionItems.length;
+  if (photosMissing) parsed.warnings.push(`${photosMissing} foto(s) de tus tableros no vienen en el ZIP y se omitirán.`);
+  parsed.images = images;
   const before = parsed.data.attachments.length;
   parsed.data.attachments = parsed.data.attachments.filter((a) => files.has(a.id));
   const missing = before - parsed.data.attachments.length;
@@ -267,6 +286,9 @@ export function parseBackup(text: string): ParsedBackup {
   const fixedExpenses = list('fixedExpenses', (v) => normalizeFixed(v));
   const cards = list('cards', (v) => normalizeCard(v));
   const installments = list('installments', (v) => normalizeInstallment(v));
+  const visionBoards = list('visionBoards', (v) => normalizeVisionBoard(v));
+  const boardIds = new Set(visionBoards.map((b) => b.id));
+  const visionItems = list('visionItems', (v) => normalizeVisionItem(v)).filter((i) => boardIds.has(i.boardId) && (i.kind !== 'goal' || (!!i.goalId && goalIds.has(i.goalId))));
 
   // Integridad referencial dentro del propio archivo
   const projectIds = new Set(projects.map((p) => p.id));
@@ -292,6 +314,10 @@ export function parseBackup(text: string): ParsedBackup {
   if (!includesFiles && attachments.length) {
     warnings.push(`Este respaldo JSON no incluye el contenido de ${attachments.length} documento(s); solo se conservarán los que ya existan en este dispositivo.`);
   }
+  const photoCount = visionItems.filter((i) => i.kind === 'image').length;
+  if (!includesFiles && photoCount) {
+    warnings.push(`Este respaldo JSON no incluye ${photoCount} foto(s) de tus tableros; solo se conservarán las que ya estén en este dispositivo. Usa el respaldo completo (.zip) para llevártelas.`);
+  }
 
   return {
     meta: {
@@ -300,8 +326,9 @@ export function parseBackup(text: string): ParsedBackup {
       exportedAt: typeof r.exportedAt === 'string' ? r.exportedAt : null,
       includesFiles,
     },
-    data: { tasks, projects, categories, tags, settings, activity, customFields, attachments, goals, habits, habitLogs, journal, finCategories, transactions, savings, savingsMoves, fixedExpenses, cards, installments },
+    data: { tasks, projects, categories, tags, settings, activity, customFields, attachments, goals, habits, habitLogs, journal, finCategories, transactions, savings, savingsMoves, fixedExpenses, cards, installments, visionBoards, visionItems },
     files: new Map(),
+    images: new Map(),
     warnings,
   };
 }
@@ -318,7 +345,12 @@ const newer = (a: { updatedAt?: string }, b: { updatedAt?: string }) => (a.updat
 
 export async function importBackup(parsed: ParsedBackup, mode: 'merge' | 'replace'): Promise<ImportResult> {
   const incoming = parsed.data;
-  const tables = [...ALL_TABLES(), db.files, db.meta];
+  const tables = [...ALL_TABLES(), db.files, db.visionImages, db.meta];
+  const incomingImages = new Map<string, Blob>();
+  for (const i of incoming.visionItems) {
+    const bytes = i.kind === 'image' ? parsed.images.get(i.id) : undefined;
+    if (bytes) incomingImages.set(i.id, new Blob([bytes as BlobPart], { type: i.mime ?? 'image/jpeg' }));
+  }
   // Blobs fuera de la transacción: crear Blobs es síncrono, pero se prepara antes para no alargarla.
   const incomingFiles = new Map<string, Blob>();
   for (const a of incoming.attachments) {
@@ -337,7 +369,17 @@ export async function importBackup(parsed: ParsedBackup, mode: 'merge' | 'replac
       const keep = new Set(previous.attachments.map((a) => a.id));
       const orphan = oldSnap.data.attachments?.map((a) => a.id).filter((id) => !keep.has(id)) ?? [];
       if (orphan.length) await db.files.bulkDelete(orphan);
+      const keepPhotos = new Set(previous.visionItems.map((i) => i.id));
+      const orphanPhotos = oldSnap.data.visionItems?.map((i) => i.id).filter((id) => !keepPhotos.has(id)) ?? [];
+      if (orphanPhotos.length) await db.visionImages.bulkDelete(orphanPhotos);
     }
+    const localImageIds = new Set((await db.visionImages.toCollection().primaryKeys()) as string[]);
+    /** Elementos utilizables: las fotos necesitan su imagen (del ZIP o ya en este dispositivo). */
+    const visionUsable = (list: VisionItem[]) => list.filter((i) => i.kind !== 'image' || incomingImages.has(i.id) || localImageIds.has(i.id));
+    const putImages = async (list: VisionItem[]) => {
+      const toAdd = list.filter((i) => incomingImages.has(i.id) && !localImageIds.has(i.id)).map((i) => ({ id: i.id, blob: incomingImages.get(i.id)! }));
+      await db.visionImages.bulkPut(toAdd);
+    };
 
     const localFileIds = new Set((await db.files.toCollection().primaryKeys()) as string[]);
     const filesToAdd: FileBlob[] = [];
@@ -351,8 +393,12 @@ export async function importBackup(parsed: ParsedBackup, mode: 'merge' | 'replac
       });
 
     if (mode === 'replace') {
-      await Promise.all([db.tasks.clear(), db.projects.clear(), db.categories.clear(), db.tags.clear(), db.activity.clear(), db.customFields.clear(), db.attachments.clear(), db.goals.clear(), db.habits.clear(), db.habitLogs.clear(), db.journal.clear(), db.finCategories.clear(), db.transactions.clear(), db.savings.clear(), db.savingsMoves.clear(), db.fixedExpenses.clear(), db.cards.clear(), db.installments.clear()]);
+      await Promise.all([db.tasks.clear(), db.projects.clear(), db.categories.clear(), db.tags.clear(), db.activity.clear(), db.customFields.clear(), db.attachments.clear(), db.goals.clear(), db.habits.clear(), db.habitLogs.clear(), db.journal.clear(), db.finCategories.clear(), db.transactions.clear(), db.savings.clear(), db.savingsMoves.clear(), db.fixedExpenses.clear(), db.cards.clear(), db.installments.clear(), db.visionBoards.clear(), db.visionItems.clear()]);
       await db.cards.bulkAdd(incoming.cards);
+      await db.visionBoards.bulkAdd(incoming.visionBoards);
+      const vItems = visionUsable(incoming.visionItems);
+      await putImages(vItems);
+      await db.visionItems.bulkAdd(vItems);
       await db.installments.bulkAdd(incoming.installments);
       if (incoming.finCategories.length) await db.finCategories.bulkAdd(incoming.finCategories);
       else {
@@ -415,7 +461,7 @@ export async function importBackup(parsed: ParsedBackup, mode: 'merge' | 'replac
     await db.tags.bulkAdd(tagsToAdd);
 
     async function mergeTable<T extends { id: string; updatedAt: string }>(
-      table: typeof db.projects | typeof db.categories | typeof db.tasks | typeof db.customFields | typeof db.goals | typeof db.habits | typeof db.finCategories | typeof db.transactions | typeof db.savings | typeof db.fixedExpenses | typeof db.cards | typeof db.installments,
+      table: typeof db.projects | typeof db.categories | typeof db.tasks | typeof db.customFields | typeof db.goals | typeof db.habits | typeof db.finCategories | typeof db.transactions | typeof db.savings | typeof db.fixedExpenses | typeof db.cards | typeof db.installments | typeof db.visionBoards | typeof db.visionItems,
       items: T[],
     ) {
       const t = table as unknown as { bulkGet(ids: string[]): Promise<(T | undefined)[]>; bulkPut(items: T[]): Promise<unknown> };
@@ -447,6 +493,11 @@ export async function importBackup(parsed: ParsedBackup, mode: 'merge' | 'replac
     await mergeTable(db.fixedExpenses, incoming.fixedExpenses);
     await mergeTable(db.cards, incoming.cards);
     await mergeTable(db.installments, incoming.installments);
+    await mergeTable(db.visionBoards, incoming.visionBoards);
+    const boardsNow = new Set((await db.visionBoards.toCollection().primaryKeys()) as string[]);
+    const vItems = visionUsable(incoming.visionItems.filter((i) => boardsNow.has(i.boardId)));
+    await putImages(vItems);
+    await mergeTable(db.visionItems, vItems);
     // Movimientos de ahorro: se añaden los que no existan (por id), sin duplicar
     const savingsNow = new Set((await db.savings.toCollection().primaryKeys()) as string[]);
     const localMoves = new Set((await db.savingsMoves.toCollection().primaryKeys()) as string[]);
@@ -499,10 +550,17 @@ export async function getPreImportSnapshot(): Promise<PreImportSnapshot | null> 
 export async function restorePreImportSnapshot(): Promise<boolean> {
   const snap = await getPreImportSnapshot();
   if (!snap) return false;
-  await db.transaction('rw', [...ALL_TABLES(), db.files, db.meta], async () => {
+  await db.transaction('rw', [...ALL_TABLES(), db.files, db.visionImages, db.meta], async () => {
     const current = await db.attachments.toArray();
-    await Promise.all([db.tasks.clear(), db.projects.clear(), db.categories.clear(), db.tags.clear(), db.activity.clear(), db.customFields.clear(), db.attachments.clear(), db.goals.clear(), db.habits.clear(), db.habitLogs.clear(), db.journal.clear(), db.finCategories.clear(), db.transactions.clear(), db.savings.clear(), db.savingsMoves.clear(), db.fixedExpenses.clear(), db.cards.clear(), db.installments.clear()]);
+    const currentItems = await db.visionItems.toArray();
+    await Promise.all([db.tasks.clear(), db.projects.clear(), db.categories.clear(), db.tags.clear(), db.activity.clear(), db.customFields.clear(), db.attachments.clear(), db.goals.clear(), db.habits.clear(), db.habitLogs.clear(), db.journal.clear(), db.finCategories.clear(), db.transactions.clear(), db.savings.clear(), db.savingsMoves.clear(), db.fixedExpenses.clear(), db.cards.clear(), db.installments.clear(), db.visionBoards.clear(), db.visionItems.clear()]);
     await db.cards.bulkAdd(snap.data.cards ?? []);
+    await db.visionBoards.bulkAdd(snap.data.visionBoards ?? []);
+    const imageIds = new Set((await db.visionImages.toCollection().primaryKeys()) as string[]);
+    const restoredItems = (snap.data.visionItems ?? []).filter((i) => i.kind !== 'image' || imageIds.has(i.id));
+    await db.visionItems.bulkAdd(restoredItems);
+    const keepItems = new Set(restoredItems.map((i) => i.id));
+    await db.visionImages.bulkDelete(currentItems.map((i) => i.id).filter((id) => !keepItems.has(id)));
     await db.installments.bulkAdd(snap.data.installments ?? []);
     await db.finCategories.bulkAdd(snap.data.finCategories ?? []);
     await db.transactions.bulkAdd(snap.data.transactions ?? []);

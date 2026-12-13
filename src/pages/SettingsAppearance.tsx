@@ -5,7 +5,7 @@ import { useFeedback } from '../state/ui';
 import type { Appearance, RadiusStyle } from '../domain/types';
 import * as repo from '../db/repo';
 import { errorMessage } from '../hooks/useTaskActions';
-import { DEFAULT_APPEARANCE, FONT_SETS, PALETTES, applyAppearance, sameAppearance, setPreviewing } from '../theme';
+import { DEFAULT_APPEARANCE, DIARY_APPEARANCE, FONT_SETS, PALETTES, applyAppearance, sameAppearance, setPreviewing } from '../theme';
 
 /** Apariencia: los cambios se ven al instante y solo se guardan al confirmar. */
 export function AppearanceCard() {
@@ -51,6 +51,17 @@ export function AppearanceCard() {
       </h2>
       <p className="muted small">Los cambios se muestran al instante en toda la app. Guárdalos para conservarlos.</p>
 
+      <button
+        type="button"
+        className={`diary-preset${sameAppearance(draft, DIARY_APPEARANCE) ? ' is-on' : ''}`}
+        aria-pressed={sameAppearance(draft, DIARY_APPEARANCE)}
+        onClick={() => setDraft(DIARY_APPEARANCE)}
+      >
+        <span className="diary-preset-title">Estilo diario</span>
+        <span className="diary-preset-body">Letra a mano, papel con puntitos y renglones para escribir, como tu libreta.</span>
+        {sameAppearance(draft, DIARY_APPEARANCE) && <Check className="ap-check" size={16} aria-hidden="true" />}
+      </button>
+
       <fieldset className="ap-group">
         <legend className="field-label">Tipografía</legend>
         <div className="ap-options ap-fonts" role="radiogroup" aria-label="Tipografía">
@@ -65,7 +76,7 @@ export function AppearanceCard() {
             >
               <span
                 className="font-sample-title"
-                style={{ fontFamily: `${f.display}, var(--font-system)`, fontStyle: f.id === 'editorial' ? 'italic' : 'normal', fontWeight: f.id === 'clean' ? 600 : f.id === 'playful' ? 500 : 400 }}
+                style={{ fontFamily: `${f.display}, var(--font-system)`, fontStyle: f.id === 'editorial' ? 'italic' : 'normal', fontWeight: f.id === 'clean' || f.id === 'diary' ? 600 : f.id === 'playful' ? 500 : 400, fontSize: f.id === 'diary' ? '2.1rem' : undefined }}
               >
                 Buenos días
               </span>

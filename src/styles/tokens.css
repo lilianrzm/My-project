@@ -137,6 +137,14 @@
   --display-italic: italic;
   --display-scale: 1.08;
 }
+[data-font='diary'] {
+  --font-sans: 'Lora', 'Iowan Old Style', Georgia, serif;
+  --font-serif: 'Caveat', 'Bradley Hand', 'Segoe Print', cursive;
+  --display-weight: 600;
+  --display-tracking: 0;
+  --display-italic: normal;
+  --display-scale: 1.32;
+}
 [data-font='clean'] {
   --font-sans: 'Inter', var(--font-system);
   --font-serif: 'Inter', var(--font-system);
@@ -201,6 +209,30 @@
   --border: #e1e4d6;
   --border-strong: #cfd3c3;
   --chart-2: #d9a9b4;
+}
+[data-palette='paper'] {
+  --c-warm-white: #fbf5ea;
+  --c-powder-pink: #f1e4cf;
+  --c-olive: #b4876a;
+  --c-olive-strong: #8a5a3e;
+  --c-olive-deep: #6f4730;
+  --c-olive-soft: #f3e8d8;
+  --c-sage: #a9b48f;
+  --c-pink-soft: #f8efe2;
+  --c-pink-strong: #c99a7c;
+  --c-beige-soft: #f6eddf;
+  --c-beige: #ecdfca;
+  --c-graphite: #3b3128;
+  --c-muted: #6b5d50;
+  --border: #e8dac4;
+  --border-strong: #d8c5a8;
+  --hairline: rgba(80, 55, 30, 0.1);
+  --chart-1: #b4876a;
+  --chart-2: #c9a24d;
+  --chart-3: #8fa37a;
+  --chart-4: #7d97ab;
+  --chart-5: #b08aa8;
+  --chart-6: #d39b7a;
 }
 [data-palette='blue'] {
   --c-warm-white: #fafaf7;

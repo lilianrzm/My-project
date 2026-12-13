@@ -19,6 +19,7 @@ import { HabitsPage } from './pages/Habits';
 import { GoalsPage } from './pages/Goals';
 import { AchievementsPage } from './pages/Achievements';
 import { FinancesPage } from './pages/Finances';
+import { VisionPage } from './pages/Vision';
 import { setCelebrations } from './celebrate';
 import { applyAppearance, isPreviewing } from './theme';
 
@@ -47,6 +48,8 @@ function Page() {
       return <AchievementsPage />;
     case 'finances':
       return <FinancesPage />;
+    case 'vision':
+      return <VisionPage key={route.id ?? 'all'} boardId={route.id ?? null} />;
     case 'review':
       return <ReviewPage />;
     case 'search':
@@ -71,6 +74,7 @@ const TITLES: Record<string, string> = {
   goals: 'Metas',
   achievements: 'Mis logros',
   finances: 'Mi dinero',
+  vision: 'Mi visión',
   review: 'Mi semana',
   search: 'Buscar',
   settings: 'Ajustes',

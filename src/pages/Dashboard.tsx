@@ -12,6 +12,7 @@ import { EmptyState, ProgressBar, ProgressRing } from '../components/ui';
 import { JournalCard } from '../components/Journal';
 import { HabitCheck } from './Habits';
 import { FinanceGlance } from './Finances';
+import { VisionGlance } from './Vision';
 
 const SUBTITLES = [
   '¡Hoy puede ser un gran día!',
@@ -298,6 +299,8 @@ export function Dashboard() {
               </ul>
             )}
           </section>
+
+          <VisionGlance />
 
           <section className="card week-card" aria-labelledby="dash-week">
             <div className="card-head">

@@ -3,7 +3,7 @@ import { allColumns, type RecordContext } from '../domain/records';
 import type { Metrics } from '../domain/analytics';
 import { localDateOf } from '../domain/selectors';
 import { bestHabitStreak, goalProgress, habitRate, habitStreak, logSet } from '../domain/personal';
-import type { Card, Installment, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, SavingsGoal, SavingsMove, Task, Transaction } from '../domain/types';
+import type { Card, Installment, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, SavingsGoal, SavingsMove, Task, Transaction, VisionBoard, VisionItem } from '../domain/types';
 import { cardBalance, installmentStatus, savingsBalance } from '../domain/finance';
 
 export interface ExcelSummary {
@@ -26,6 +26,7 @@ export interface PersonalData {
     cards: Card[];
     installments: Installment[];
   };
+  vision?: { boards: VisionBoard[]; items: VisionItem[] };
 }
 
 const GOAL_STATUS: Record<Goal['status'], string> = { active: 'En camino', achieved: 'Lograda', archived: 'Archivada' };
@@ -179,6 +180,26 @@ export function buildActivitiesWorkbook(tasks: Task[], ctx: RecordContext, summa
             c.active,
           ] as CellValue[];
         }),
+      ],
+    });
+  }
+
+  const vis = personal?.vision;
+  if (vis && vis.boards.length) {
+    const KIND: Record<VisionItem['kind'], string> = { image: 'Foto', quote: 'Frase', goal: 'Meta' };
+    const goalTitle = (id: string | null) => (id ? personal!.goals.find((g) => g.id === id)?.title ?? '' : '');
+    sheets.push({
+      name: 'Mi visión',
+      header: true,
+      widths: [28, 34, 10, 50, 12],
+      rows: [
+        ['Tablero', 'Intención', 'Tipo', 'Contenido', 'Tamaño'],
+        ...vis.boards.flatMap((b) =>
+          vis.items
+            .filter((i) => i.boardId === b.id)
+            .sort((x, y) => x.order - y.order)
+            .map((i) => [b.title, b.intention, KIND[i.kind], i.kind === 'goal' ? goalTitle(i.goalId) : i.text, { small: 'Chica', medium: 'Mediana', large: 'Grande' }[i.size]] as CellValue[]),
+        ),
       ],
     });
   }
