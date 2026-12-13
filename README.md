@@ -26,6 +26,44 @@ Aplicación personal de tareas, proyectos y planificación diaria, diseñada pri
 
 ---
 
+## Versión 3.5: estilo diario y Mi visión
+
+- **Estilo diario** (Ajustes → Apariencia → “Estilo diario”): papel crema con puntitos, tinta sepia, títulos a mano (Caveat) y texto en Lora. Los campos de notas tienen renglones y el diario de la semana lleva cinta adhesiva. Las fuentes vienen con la app, así que funcionan sin internet. Puedes volver a cualquier otra combinación cuando quieras.
+- **Mi visión** (en el menú): tableros de visión tipo collage. Cada tablero tiene un nombre y una intención, y puedes agregar:
+  - **Fotos**, desde la galería o la cámara. Se reducen para no llenar el iPad y se guardan dentro de la app, no en internet. Se ven como polaroids y pueden llevar un pie de foto.
+  - **Frases**, con el color que elijas.
+  - **Metas** que ya tienes, con su avance en vivo.
+  - Para cada elemento eliges tamaño (chico, mediano o grande) y lo mueves antes o después.
+  - “Contemplar en grande” muestra el tablero a pantalla completa.
+  - Los tableros se pueden guardar (archivar) o eliminar; eliminar se puede deshacer.
+  - Tu tablero más reciente aparece en Inicio.
+- **Copia de seguridad**: el **.zip** incluye las fotos de tus tableros. El **.json** guarda todo lo demás, pero no las fotos (te avisa). La exportación a Excel trae una hoja “Mi visión”.
+- Base de datos v7: solo agrega tablas y no toca lo que ya tenías. Probado actualizando desde 3.4 con datos.
+
+## Versión 3.4: más tuya, menos de oficina
+
+Cambian palabras y lugares; tus datos y las funciones siguen igual.
+
+- **Menú con nombres personales**:
+  - *Inbox* ahora es *Ideas sueltas*.
+  - *Próximamente* ahora es *Lo que viene*.
+  - *Finanzas* ahora es *Mi dinero*.
+  - *Revisión semanal* ahora es *Mi semana*.
+  - *Configuración* ahora es *Ajustes*.
+  - El botón *Nueva tarea* ahora dice *Anotar algo*.
+  - *Completadas* sale del menú: lo encuentras en *Mis logros → Todo lo que he terminado*.
+- **Mi semana** deja de sonar a junta de trabajo. Arriba ves tus números: cosas terminadas, % de hábitos cumplidos, ánimo promedio y días seguidos. Abajo están lo que lograste, *Tus números de la semana*, lo que se quedó pendiente (sin culpas), lo que viene, lo importante para la próxima semana y tu diario del día. Se quitó «Proyectos sin actividad».
+- **Tus números**, en *Mis logros* (por semana, mes o año) y en *Mi semana*. Solo aparece lo que tiene datos:
+  - **A tiempo**: de lo que tenía fecha, el % que terminaste en o antes de ese día.
+  - **De anotarlo a terminarlo**: días promedio entre que lo anotas y lo terminas.
+  - **Tu día con más avance**: el día de la semana en que más terminas cosas. Requiere al menos 3.
+  - **Hábitos**: veces cumplidas ÷ días en que tocaban.
+  - **Tu hábito más constante**: el de mejor %, con al menos 2 días programados.
+  - **Tu ánimo**: el promedio del 1 al 5 y cuántos días lo registraste.
+- **Inicio** tiene la tarjeta *Tu semana*, con tres números. Si no has puesto tu nombre, te pregunta «¿Cómo quieres que te llame?».
+- **Ajustes** usa textos más cercanos. Lo técnico (almacenamiento, instalación, atajos y versión) queda guardado en *Detalles técnicos*.
+- El Excel conserva todas sus hojas y cifras; el resumen ahora se titula «Mi resumen».
+
 ## Versión 3.3: hoja del periodo como tu Excel y saldos de tarjetas
 
 **Finanzas → Periodo** ahora es una hoja con el mismo orden que tu Excel:

@@ -85,7 +85,7 @@ describe('finanzas', () => {
     await repo.addSavingsMove(sv.id, 1000, '2026-12-01');
     await repo.saveFixed({ name: 'Internet', amount: 49900, day: 10 });
     const json = JSON.stringify(await buildBackup('t'));
-    expect(JSON.parse(json).formatVersion).toBe(5);
+    expect(JSON.parse(json).formatVersion).toBe(6);
     await Promise.all([db.transactions.clear(), db.savings.clear(), db.savingsMoves.clear(), db.fixedExpenses.clear()]);
     await importBackup(parseBackup(json), 'merge');
     expect(await db.transactions.count()).toBe(1);
@@ -110,7 +110,7 @@ describe('migración v3 → v4', () => {
     v3.close();
     const v4 = new DailyEditDB('mig4');
     await v4.open();
-    expect(v4.verno).toBe(6);
+    expect(v4.verno).toBe(7);
     expect((await v4.tasks.get('keep'))!.title).toBe('Conservar');
     expect(await v4.transactions.count()).toBe(0);
     v4.close();

@@ -71,8 +71,8 @@ export function FinancesPage() {
   return (
     <div className="page page-wide page-finance">
       <PageHeader
-        eyebrow="Tu dinero"
-        title="Finanzas"
+        eyebrow="Cuentas claras"
+        title="Mi dinero"
         actions={
           <>
             <button type="button" className="btn btn-quiet" onClick={() => setCardsOpen(true)}>
@@ -799,7 +799,7 @@ export function FinanceGlance() {
     <section className="card fin-glance" aria-labelledby="fin-glance">
       <div className="card-head">
         <h2 id="fin-glance" className="card-title">
-          Finanzas · {p.label.replace(/ \d{4}(–\d{4})?$/, '')}
+          Mi dinero · {p.label.replace(/ \d{4}(–\d{4})?$/, '')}
         </h2>
         <button type="button" className="btn btn-link btn-sm" onClick={() => navigate({ name: 'finances' })}>
           Ver

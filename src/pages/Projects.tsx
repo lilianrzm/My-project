@@ -31,9 +31,9 @@ export function ProjectsPage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Organización"
+        eyebrow="Lo que estoy construyendo"
         title="Proyectos"
-        subtitle="Agrupa tus tareas en metas con principio y fin."
+        subtitle="Las cosas grandes que quieres sacar adelante, paso a paso."
         actions={
           <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
             <Plus size={17} aria-hidden="true" /> Nuevo proyecto
@@ -276,7 +276,7 @@ export function ProjectView({ id }: { id: string }) {
       navigate({ name: 'projects' });
       if (res) {
         toast({
-          message: mode === 'keep' ? 'Proyecto eliminado · sus tareas pasaron al Inbox' : 'Proyecto y tareas eliminados',
+          message: mode === 'keep' ? 'Proyecto eliminado · sus tareas pasaron a Ideas sueltas' : 'Proyecto y tareas eliminados',
           action: { label: 'Deshacer', run: () => repo.undoDeleteProject(res) },
           duration: 8000,
         });
@@ -384,7 +384,7 @@ export function ProjectView({ id }: { id: string }) {
         </p>
         <div className="stack">
           <button type="button" className="btn btn-primary btn-block" onClick={() => void doDelete('keep')}>
-            Conservar tareas (mover al Inbox)
+            Conservar tareas (pasan a Ideas sueltas)
           </button>
           {projectTasks.length > 0 && (
             <button type="button" className="btn btn-danger btn-block" onClick={() => void doDelete('delete')}>

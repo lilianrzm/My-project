@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import type { Card, Installment, Category, CustomField, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, Project, SavingsGoal, SavingsMove, Settings, Tag, Task, Transaction } from '../domain/types';
+import type { Card, Installment, Category, CustomField, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, Project, SavingsGoal, SavingsMove, Settings, Tag, Task, Transaction, VisionBoard, VisionItem } from '../domain/types';
 import { DEFAULT_SETTINGS } from '../domain/types';
 import { normalizeSettings } from '../domain/validate';
 
@@ -14,6 +14,8 @@ export interface DataState {
   settings: Settings;
   /** Campos personalizados (incluye archivados), en orden de visualización. */
   customFields: CustomField[];
+  visionBoards: VisionBoard[];
+  visionItems: VisionItem[];
   goals: Goal[];
   habits: Habit[];
   habitLogs: HabitLog[];
@@ -57,6 +59,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const fixedExpenses = useLiveQuery(() => db.fixedExpenses.orderBy('order').toArray(), []);
   const cards = useLiveQuery(() => db.cards.orderBy('order').toArray(), []);
   const installments = useLiveQuery(() => db.installments.toArray(), []);
+  const visionBoards = useLiveQuery(() => db.visionBoards.orderBy('order').toArray(), []);
+  const visionItems = useLiveQuery(() => db.visionItems.toArray(), []);
   const cardById = useMemo(() => new Map((cards ?? []).map((c) => [c.id, c])), [cards]);
   const finCategoryById = useMemo(() => new Map((finCategories ?? []).map((c) => [c.id, c])), [finCategories]);
 
@@ -93,6 +97,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       fixedExpenses: fixedExpenses ?? [],
       cards: cards ?? [],
       installments: installments ?? [],
+      visionBoards: visionBoards ?? [],
+      visionItems: visionItems ?? [],
       cardById,
       finCategoryById,
       projectById,
@@ -100,7 +106,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       tagById,
       tagNames,
     }),
-    [tasks, projects, categories, sortedTags, tags, settings, customFields, goals, habits, habitLogs, journal, finCategories, transactions, savings, savingsMoves, fixedExpenses, cards, installments, cardById, finCategoryById, projectById, categoryById, tagById, tagNames],
+    [tasks, projects, categories, sortedTags, tags, settings, customFields, goals, habits, habitLogs, journal, finCategories, transactions, savings, savingsMoves, fixedExpenses, cards, installments, visionBoards, visionItems, cardById, finCategoryById, projectById, categoryById, tagById, tagNames],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

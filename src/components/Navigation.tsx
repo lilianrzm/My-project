@@ -3,10 +3,10 @@ import {
   CalendarDays,
   Flame,
   Target,
+  Images,
   Trophy,
   Wallet,
   CalendarRange,
-  CheckCircle2,
   FolderClosed,
   Inbox,
   LayoutGrid,
@@ -55,16 +55,16 @@ function useNavItems(): NavItem[] {
   return [
     { name: 'dashboard', label: 'Inicio', icon: <LayoutGrid size={19} /> },
     { name: 'today', label: 'Hoy', icon: <Sun size={19} />, count: counts.todayCount, alert: counts.overdue > 0 },
-    { name: 'inbox', label: 'Inbox', icon: <Inbox size={19} />, count: counts.inbox },
-    { name: 'upcoming', label: 'Próximamente', icon: <CalendarRange size={19} /> },
+    { name: 'inbox', label: 'Ideas sueltas', icon: <Inbox size={19} />, count: counts.inbox },
+    { name: 'upcoming', label: 'Lo que viene', icon: <CalendarRange size={19} /> },
     { name: 'habits', label: 'Hábitos', icon: <Flame size={19} />, count: habitsLeft },
     { name: 'goals', label: 'Metas', icon: <Target size={19} /> },
-    { name: 'finances', label: 'Finanzas', icon: <Wallet size={19} /> },
+    { name: 'vision', label: 'Mi visión', icon: <Images size={19} /> },
+    { name: 'finances', label: 'Mi dinero', icon: <Wallet size={19} /> },
     { name: 'projects', label: 'Proyectos', icon: <FolderClosed size={19} /> },
     { name: 'calendar', label: 'Calendario', icon: <CalendarDays size={19} /> },
-    { name: 'completed', label: 'Completadas', icon: <CheckCircle2 size={19} /> },
     { name: 'achievements', label: 'Mis logros', icon: <Trophy size={19} /> },
-    { name: 'settings', label: 'Configuración', icon: <SettingsIcon size={19} /> },
+    { name: 'settings', label: 'Ajustes', icon: <SettingsIcon size={19} /> },
   ];
 }
 
@@ -109,7 +109,7 @@ export function Sidebar() {
 
       {active.length > 0 && (
         <div className="nav-projects">
-          <p className="nav-heading">Proyectos activos</p>
+          <p className="nav-heading">En lo que estoy</p>
           <ul className="nav-list">
             {active.slice(0, 12).map((p) => (
               <li key={p.id}>
@@ -135,11 +135,11 @@ export function Sidebar() {
           aria-current={route.name === 'review' ? 'page' : undefined}
         >
           <Leaf size={19} aria-hidden="true" />
-          <span className="nav-label">Revisión semanal</span>
+          <span className="nav-label">Mi semana</span>
         </a>
         <NavLink item={settings} active={isActive(route, 'settings')} />
         <button type="button" className="btn btn-primary btn-block sidebar-add" onClick={() => openQuickAdd()}>
-          <Plus size={18} aria-hidden="true" /> Nueva tarea
+          <Plus size={18} aria-hidden="true" /> Anotar algo
         </button>
       </div>
     </nav>
@@ -193,7 +193,7 @@ export function BottomNav() {
           <span>Más</span>
         </button>
       </nav>
-      <Modal open={more} onClose={() => setMore(false)} title="Más secciones" size="sm" className="sheet">
+      <Modal open={more} onClose={() => setMore(false)} title="Más" size="sm" className="sheet">
         <ul className="nav-list">
           <li>
             <a className="nav-link" href={routeHref({ name: 'search' })} onClick={() => setMore(false)}>
@@ -212,7 +212,7 @@ export function BottomNav() {
           <li>
             <a className="nav-link" href={routeHref({ name: 'review' })} onClick={() => setMore(false)}>
               <Leaf size={19} aria-hidden="true" />
-              <span className="nav-label">Revisión semanal</span>
+              <span className="nav-label">Mi semana</span>
             </a>
           </li>
         </ul>

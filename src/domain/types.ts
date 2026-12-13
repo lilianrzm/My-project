@@ -264,8 +264,8 @@ export interface Activity {
 
 export type SortMode = 'manual' | 'due' | 'priority' | 'created' | 'title';
 
-export type FontSet = 'playful' | 'editorial' | 'clean';
-export type Palette = 'sorbet' | 'olive' | 'rose' | 'sage' | 'blue';
+export type FontSet = 'playful' | 'editorial' | 'clean' | 'diary';
+export type Palette = 'sorbet' | 'olive' | 'rose' | 'sage' | 'blue' | 'paper';
 export type RadiusStyle = 'soft' | 'round';
 
 export interface Appearance {
@@ -516,4 +516,46 @@ export interface Installment {
   note: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
+}
+
+/* ------------------------------------------------------------------ */
+/* Vision boards                                                        */
+/* ------------------------------------------------------------------ */
+
+export interface VisionBoard {
+  id: string;
+  title: string;
+  /** Intención o palabra del tablero ("Mi 2027", "Calma y aventura"…). */
+  intention: string;
+  color: string;
+  order: number;
+  archived: boolean;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+/** image = foto (binario en visionImages con el mismo id) · quote = frase · goal = una de tus metas. */
+export type VisionItemKind = 'image' | 'quote' | 'goal';
+export type VisionItemSize = 'small' | 'medium' | 'large';
+
+export interface VisionItem {
+  id: string;
+  boardId: string;
+  kind: VisionItemKind;
+  /** Frase, o pie de foto. */
+  text: string;
+  /** Color de fondo de las frases. */
+  color: string;
+  size: VisionItemSize;
+  goalId: string | null;
+  /** Tipo de imagen (solo fotos). */
+  mime: string | null;
+  order: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export interface VisionImage {
+  id: string;
+  blob: Blob;
 }

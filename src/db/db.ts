@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Card, Installment, Activity, Attachment, Category, CustomField, FileBlob, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, MetaRow, Project, SavingsGoal, SavingsMove, SettingRow, Tag, Task, Transaction } from '../domain/types';
+import type { Card, Installment, Activity, Attachment, Category, CustomField, FileBlob, FinanceCategory, FixedExpense, Goal, Habit, HabitLog, JournalEntry, MetaRow, Project, SavingsGoal, SavingsMove, SettingRow, Tag, Task, Transaction, VisionBoard, VisionImage, VisionItem } from '../domain/types';
 
 /**
  * Base de datos local (IndexedDB) de The Daily Edit.
@@ -10,7 +10,7 @@ import type { Card, Installment, Activity, Attachment, Category, CustomField, Fi
  * queda en la versión anterior sin pérdida de datos.
  */
 export const DB_NAME = 'the-daily-edit';
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 export class DailyEditDB extends Dexie {
   tasks!: EntityTable<Task, 'id'>;
@@ -32,6 +32,9 @@ export class DailyEditDB extends Dexie {
   transactions!: EntityTable<Transaction, 'id'>;
   savings!: EntityTable<SavingsGoal, 'id'>;
   savingsMoves!: EntityTable<SavingsMove, 'id'>;
+  visionBoards!: EntityTable<VisionBoard, 'id'>;
+  visionItems!: EntityTable<VisionItem, 'id'>;
+  visionImages!: EntityTable<VisionImage, 'id'>;
   fixedExpenses!: EntityTable<FixedExpense, 'id'>;
   cards!: EntityTable<Card, 'id'>;
   installments!: EntityTable<Installment, 'id'>;
@@ -180,6 +183,13 @@ export class DailyEditDB extends Dexie {
             c.balanceDate ??= null;
           });
       });
+
+    // v7 (vision boards): solo AÑADE tablas nuevas. Las fotos viven en visionImages.
+    this.version(7).stores({
+      visionBoards: 'id, order',
+      visionItems: 'id, boardId',
+      visionImages: 'id',
+    });
   }
 }
 

@@ -59,7 +59,7 @@ export function CompletedPage() {
 
   return (
     <div className="page">
-      <PageHeader eyebrow="Historial" title="Completadas" subtitle={completed.length ? `${completed.length} tareas terminadas` : undefined} />
+      <PageHeader eyebrow="Mis logros" title="Lo que he terminado" subtitle={completed.length ? `${completed.length} cosas que ya sacaste adelante` : undefined} />
 
       <div className="search-box">
         <SearchIcon size={18} aria-hidden="true" />

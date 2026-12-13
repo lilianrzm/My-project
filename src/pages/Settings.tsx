@@ -30,16 +30,19 @@ import { celebrate } from '../celebrate';
 export function SettingsPage() {
   return (
     <div className="page page-settings">
-      <PageHeader eyebrow="Ajustes" title="Configuración" subtitle="Todo se guarda solo en este dispositivo." />
+      <PageHeader eyebrow="Hecha a tu medida" title="Ajustes" subtitle="Todo lo tuyo se queda contigo, solo en este dispositivo." />
       <PreferencesCard />
       <AppearanceCard />
       <BackupCard />
       <CategoriesCard />
       <TagsCard />
-      <StorageCard />
-      <InstallCard />
-      <ShortcutsCard />
-      <AboutCard />
+      <details className="tech-details">
+        <summary>Detalles técnicos</summary>
+        <StorageCard />
+        <InstallCard />
+        <ShortcutsCard />
+        <AboutCard />
+      </details>
     </div>
   );
 }
@@ -68,10 +71,10 @@ function PreferencesCard() {
     repo.saveSettings(patch).catch((e) => toast({ message: errorMessage(e), tone: 'error' }));
 
   return (
-    <Card title="Preferencias">
+    <Card title="Lo básico">
       <div className="settings-grid">
         <label className="field">
-          <span className="field-label">Tu nombre (para el saludo)</span>
+          <span className="field-label">¿Cómo te llamo?</span>
           <input
             value={name}
             maxLength={60}
@@ -82,21 +85,21 @@ function PreferencesCard() {
           />
         </label>
         <label className="field">
-          <span className="field-label">Inicio de semana</span>
+          <span className="field-label">Tu semana empieza en</span>
           <select value={settings.weekStart} onChange={(e) => void save({ weekStart: Number(e.target.value) as 0 | 1 })}>
             <option value={1}>Lunes</option>
             <option value={0}>Domingo</option>
           </select>
         </label>
         <label className="field">
-          <span className="field-label">Formato horario</span>
+          <span className="field-label">Cómo ves la hora</span>
           <select value={settings.timeFormat} onChange={(e) => void save({ timeFormat: e.target.value as '12h' | '24h' })}>
             <option value="12h">12 horas (3:30 p. m.)</option>
             <option value="24h">24 horas (15:30)</option>
           </select>
         </label>
         <label className="field">
-          <span className="field-label">Orden predeterminado</span>
+          <span className="field-label">Cómo ordenar tus listas</span>
           <select value={settings.defaultSort} onChange={(e) => void save({ defaultSort: e.target.value as SortMode })}>
             {(Object.keys(SORT_LABEL) as SortMode[]).map((s) => (
               <option key={s} value={s}>
@@ -106,14 +109,14 @@ function PreferencesCard() {
           </select>
         </label>
         <label className="field">
-          <span className="field-label">Densidad de las listas</span>
+          <span className="field-label">Espacio entre tareas</span>
           <select value={settings.density} onChange={(e) => void save({ density: e.target.value as Settings['density'] })}>
             <option value="comfortable">Amplia</option>
             <option value="compact">Compacta</option>
           </select>
         </label>
         <div className="field">
-          <span className="field-label">Tareas completadas</span>
+          <span className="field-label">Lo que ya terminaste</span>
           <label className="switch">
             <input type="checkbox" checked={settings.showCompleted} onChange={(e) => void save({ showCompleted: e.target.checked })} />
             <span className="switch-track" aria-hidden="true" />
@@ -178,6 +181,7 @@ async function exportExcel(data: ReturnType<typeof useData>, today: string) {
       habitLogs: data.habitLogs,
       today,
       finance: { categories: data.finCategories, transactions: data.transactions, savings: data.savings, savingsMoves: data.savingsMoves, fixed: data.fixedExpenses, cards: data.cards, installments: data.installments },
+      vision: { boards: data.visionBoards, items: data.visionItems },
     },
   );
   return deliverFile(new Blob([bytes as BlobPart], { type: XLSX_MIME }), `the-daily-edit-${today}.xlsx`);
@@ -269,15 +273,14 @@ function BackupCard() {
   };
 
   return (
-    <Card title="Respaldos" id="respaldos">
+    <Card title="Tu copia de seguridad" id="respaldos">
       <p className="muted">
-        Tus datos viven solo en este iPad. Exporta un respaldo con regularidad y guárdalo en Archivos o iCloud Drive.
-        {lastExport && <> Último respaldo generado: {formatTimestamp(lastExport)}.</>}
+        Todo vive solo en este iPad. De vez en cuando guarda una copia en Archivos o iCloud Drive, para que nada se pierda.
+        {lastExport && <> Tu última copia: {formatTimestamp(lastExport)}.</>}
       </p>
       <p className="muted small">
-        <strong>Exportar mis datos</strong> crea un JSON con toda tu información (sin el contenido de los documentos).{' '}
-        <strong>Respaldo completo</strong> crea un ZIP que también incluye los documentos. <strong>Excel</strong> es para consultar tus tareas, metas y hábitos
-        en una hoja de cálculo; no sirve como respaldo.
+        <strong>Exportar mis datos</strong> guarda todo lo tuyo (sin los documentos adjuntos); <strong>Respaldo completo</strong> también los incluye.{' '}
+        <strong>Excel</strong> es para ver tus números en una hoja de cálculo; no sirve para recuperar datos.
       </p>
       <div className="row-wrap">
         <button type="button" className="btn btn-primary" onClick={() => void doExport()} disabled={busy}>
@@ -873,7 +876,7 @@ function ShortcutsCard() {
     ['⌘S  o  ⌘Enter', 'Guardar y cerrar la tarea abierta'],
     ['Esc', 'Cerrar paneles y diálogos'],
     ['Alt + ↑ / ↓', 'Mover una tarea en orden manual'],
-    ['G luego H / I / P / C', 'Ir a Hoy, Inbox, Proyectos o Calendario'],
+    ['G luego H / I / P / C', 'Ir a Hoy, Ideas sueltas, Proyectos o Calendario'],
   ];
   return (
     <Card title="Atajos de teclado">

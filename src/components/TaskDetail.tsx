@@ -380,7 +380,7 @@ function TaskDetail({ task, expanded, onToggleExpand, onClose }: { task: Task; e
           Proyecto
         </label>
         <select id={`${id}-proj`} value={task.projectId ?? ''} onChange={(e) => save({ projectId: e.target.value || null })}>
-          <option value="">Sin proyecto (Inbox)</option>
+          <option value="">Sin proyecto (Ideas sueltas)</option>
           {projects
             .filter((p) => p.status !== 'archived' || p.id === task.projectId)
             .map((p) => (

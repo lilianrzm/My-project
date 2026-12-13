@@ -31,29 +31,29 @@ export function InboxPage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Captura"
-        title="Inbox"
-        subtitle="Todo lo que aún no tiene lugar. Organízalo cuando tengas un momento."
+        eyebrow="Para no olvidar"
+        title="Ideas sueltas"
+        subtitle="Lo que se te viene a la mente y todavía no tiene lugar. Sin presión: lo acomodas cuando quieras."
         actions={<AddButton onClick={() => openQuickAdd()} />}
       />
       <ListToolbar sort={view.sort} onSort={view.setSort} filter={view.filter} onFilter={view.setFilter} />
       <TaskList
         tasks={view.visible}
         reorderable={view.sort === 'manual'}
-        label="Tareas en Inbox"
+        label="Ideas sueltas"
         empty={
           inbox.length ? (
             <EmptyState title="Sin resultados">Ninguna tarea coincide con los filtros.</EmptyState>
           ) : (
-            <EmptyState icon={<InboxIcon size={28} />} title="Inbox vacío" action={<AddButton onClick={() => openQuickAdd()} label="Capturar algo" />}>
-              Una mente despejada. Captura aquí cualquier idea en cuanto aparezca.
+            <EmptyState icon={<InboxIcon size={28} />} title="Mente despejada" action={<AddButton onClick={() => openQuickAdd()} label="Anotar algo" />}>
+              Anota aquí cualquier idea en cuanto aparezca, para soltarla de la cabeza.
             </EmptyState>
           )
         }
       />
       {done.length > 0 && (
-        <Section title="Completadas" count={done.length}>
-          <TaskList tasks={done.slice(0, 30)} label="Completadas" />
+        <Section title="Ya terminadas" count={done.length}>
+          <TaskList tasks={done.slice(0, 30)} label="Ya terminadas" />
         </Section>
       )}
     </div>
@@ -161,8 +161,8 @@ export function TodayPage() {
       )}
 
       {doneToday.length > 0 && (
-        <Section title="Completadas hoy" count={doneToday.length}>
-          <TaskList tasks={doneToday} label="Completadas hoy" />
+        <Section title="Ya terminaste hoy" count={doneToday.length}>
+          <TaskList tasks={doneToday} label="Ya terminaste hoy" />
         </Section>
       )}
     </div>
@@ -179,14 +179,14 @@ export function UpcomingPage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow="Planificación"
-        title="Próximamente"
-        subtitle="Lo que viene, ordenado por fecha."
+        eyebrow="Sin prisa"
+        title="Lo que viene"
+        subtitle="Lo que tienes por delante, día por día."
         actions={<AddButton onClick={() => openQuickAdd({ dueDate: addDays(today, 1) })} />}
       />
       <ListToolbar sort={view.sort} onSort={view.setSort} filter={view.filter} onFilter={view.setFilter} allowProjectFilter allowManual={false} />
       {future.length === 0 ? (
-        <EmptyState icon={<CalendarRange size={28} />} title="Sin compromisos próximos" action={<AddButton onClick={() => openQuickAdd({ dueDate: addDays(today, 1) })} label="Planear algo" />}>
+        <EmptyState icon={<CalendarRange size={28} />} title="Nada por delante todavía" action={<AddButton onClick={() => openQuickAdd({ dueDate: addDays(today, 1) })} label="Planear algo" />}>
           Cuando asignes fechas futuras a tus tareas, aparecerán aquí agrupadas.
         </EmptyState>
       ) : (

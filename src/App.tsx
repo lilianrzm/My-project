@@ -19,6 +19,7 @@ import { HabitsPage } from './pages/Habits';
 import { GoalsPage } from './pages/Goals';
 import { AchievementsPage } from './pages/Achievements';
 import { FinancesPage } from './pages/Finances';
+import { VisionPage } from './pages/Vision';
 import { setCelebrations } from './celebrate';
 import { applyAppearance, isPreviewing } from './theme';
 
@@ -47,6 +48,8 @@ function Page() {
       return <AchievementsPage />;
     case 'finances':
       return <FinancesPage />;
+    case 'vision':
+      return <VisionPage key={route.id ?? 'all'} boardId={route.id ?? null} />;
     case 'review':
       return <ReviewPage />;
     case 'search':
@@ -60,20 +63,21 @@ function Page() {
 
 const TITLES: Record<string, string> = {
   dashboard: 'Inicio',
-  inbox: 'Inbox',
+  inbox: 'Ideas sueltas',
   today: 'Hoy',
-  upcoming: 'Próximamente',
+  upcoming: 'Lo que viene',
   projects: 'Proyectos',
   project: 'Proyecto',
   calendar: 'Calendario',
-  completed: 'Completadas',
+  completed: 'Lo que he terminado',
   habits: 'Hábitos',
   goals: 'Metas',
   achievements: 'Mis logros',
-  finances: 'Finanzas',
-  review: 'Revisión semanal',
+  finances: 'Mi dinero',
+  vision: 'Mi visión',
+  review: 'Mi semana',
   search: 'Buscar',
-  settings: 'Configuración',
+  settings: 'Ajustes',
 };
 
 export function App() {
