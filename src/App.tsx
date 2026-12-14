@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { useData } from './state/data';
 import { useUI } from './state/ui';
 import { useShortcuts } from './hooks/useShortcuts';
-import { BottomNav, Sidebar } from './components/Navigation';
+import { BottomNav, SectionTabs, Sidebar } from './components/Navigation';
 import { TaskDetailPanel } from './components/TaskDetail';
 import { QuickAdd } from './components/QuickAdd';
 import { ConfirmDialog, Toasts } from './components/ui';
@@ -62,7 +62,7 @@ function Page() {
 }
 
 const TITLES: Record<string, string> = {
-  dashboard: 'Inicio',
+  dashboard: 'Mi día',
   inbox: 'Ideas sueltas',
   today: 'Hoy',
   upcoming: 'Lo que viene',
@@ -119,6 +119,7 @@ export function App() {
       <Sidebar />
       <main id="main" className="main" ref={mainRef} tabIndex={-1}>
         <PwaStatus />
+        {ready && <SectionTabs />}
         {ready ? <Page /> : <div className="loading" aria-busy="true" aria-label="Cargando" />}
       </main>
       <TaskDetailPanel />

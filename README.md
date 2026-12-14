@@ -26,6 +26,16 @@ Aplicación personal de tareas, proyectos y planificación diaria, diseñada pri
 
 ---
 
+## Versión 3.6: menos pestañas, más orden
+
+- El menú ahora tiene solo **cuatro secciones**: **Mi día**, **Pendientes**, **Yo** y **Mi dinero**. Abajo quedan Ajustes y “Anotar algo”, y arriba Buscar.
+- Las pantallas que antes eran pestañas del menú ahora son **pestañas arriba**, dentro de su sección:
+  - Pendientes: Ideas sueltas · Lo que viene · Proyectos · Calendario.
+  - Yo: Hábitos · Metas · Mi visión · Logros · Mi semana.
+- **Mi día** muestra solo lo de hoy, en una columna: saludo con una frase de tu tablero de visión, tus pendientes de hoy (con “Anotar algo para hoy”), tus hábitos para palomear y cómo te sientes.
+- En el teléfono, la barra de abajo tiene las mismas cuatro secciones y “Más” (Buscar y Ajustes).
+- No cambia la base de datos ni se mueve ningún dato.
+
 ## Versión 3.5: estilo diario y Mi visión
 
 - **Estilo diario** (Ajustes → Apariencia → “Estilo diario”): papel crema con puntitos, tinta sepia, títulos a mano (Caveat) y texto en Lora. Los campos de notas tienen renglones y el diario de la semana lleva cinta adhesiva. Las fuentes vienen con la app, así que funcionan sin internet. Puedes volver a cualquier otra combinación cuando quieras.

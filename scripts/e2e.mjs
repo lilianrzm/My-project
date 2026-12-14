@@ -399,8 +399,8 @@ await page.click('.journal-card .mood[aria-label="Muy bien"]');
 await page.fill('.journal-card input', 'Un paseo al sol');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(300);
-ok((await page.locator('.area-card').count()) >= 1, 'inicio con tarjetas de colores por área');
-ok(await page.locator('.streak-pill').isVisible(), 'racha visible en el inicio');
+ok((await page.locator('.page-dashboard .day-block').count()) === 2 && (await page.locator('.page-dashboard .journal-card').count()) === 1, 'Mi día: hoy, hábitos y ánimo, en orden');
+ok((await page.locator('.area-card, .week-card, .fin-glance, .vb-glance').count()) === 0, 'Mi día sin tarjetas de más');
 await page.goto(BASE + '#/achievements');
 await page.waitForSelector('.win-stats');
 ok(Number(await page.locator('.win-goals .win-num').innerText()) >= 1, 'Mis logros cuenta metas logradas');
@@ -413,9 +413,16 @@ ok((await page.locator('.my-numbers').innerText()).includes('Hábitos') && (awai
 ok((await page.locator('a:has-text("Todo lo que he terminado")').count()) === 1, 'Mis logros enlaza a lo que he terminado');
 // --- Toque personal ---
 {
-  const nav = (await page.locator('.sidebar .nav-list').first().innerText()).replace(/\s+/g, ' ');
-  ok(['Ideas sueltas', 'Lo que viene', 'Mi dinero', 'Mis logros'].every((x) => nav.includes(x)) && !/Inbox|Próximamente|Completadas|Configuración/.test(nav), 'menú con nombres personales');
-  ok((await page.locator('.sidebar-foot').innerText()).includes('Mi semana') && (await page.locator('.sidebar-foot').innerText()).includes('Anotar algo'), 'Mi semana y “Anotar algo” en el menú');
+  const nav = await page.locator('.sidebar .nav-sections .nav-label').allInnerTexts();
+  ok(nav.join('|') === 'Mi día|Pendientes|Yo|Mi dinero', 'menú de cuatro secciones');
+  ok((await page.locator('.sidebar-foot').innerText()).includes('Ajustes') && (await page.locator('.sidebar-foot').innerText()).includes('Anotar algo'), 'Ajustes y “Anotar algo” abajo del menú');
+  ok((await page.locator('.sidebar .nav-link.is-active .nav-label').innerText()) === 'Yo', 'Mis logros queda dentro de “Yo”');
+  ok((await page.locator('.section-tabs .section-tab').allInnerTexts()).map((t) => t.replace(/\d+/g, '').trim()).join('|') === 'Hábitos|Metas|Mi visión|Logros|Mi semana', 'pestañas de “Yo”');
+  await page.click('.sidebar .nav-link:has-text("Pendientes")');
+  await page.waitForSelector('.section-tab.is-active:has-text("Ideas sueltas")');
+  await page.click('.section-tab:has-text("Lo que viene")');
+  await page.waitForTimeout(300);
+  ok(page.url().endsWith('#/upcoming') && (await page.locator('.sidebar .nav-link.is-active .nav-label').innerText()) === 'Pendientes', 'Pendientes: pestañas para moverse');
   await page.goto(BASE + '#/review');
   await page.waitForSelector('h1:has-text("Mi semana")');
   ok((await page.locator('.review-stats').innerText()).includes('😊'), 'Mi semana muestra tu ánimo promedio');
@@ -424,8 +431,7 @@ ok((await page.locator('a:has-text("Todo lo que he terminado")').count()) === 1,
   ok((await page.locator('.my-numbers').count()) === 1, 'Mi semana con tus números');
   await page.screenshot({ path: `${OUT}/v4-week.png`, fullPage: true });
   await page.goto(BASE);
-  await page.waitForSelector('.week-card');
-  ok((await page.locator('.week-card .week-nums').innerText()).includes('😊'), 'Inicio: tu semana en números');
+  await page.waitForSelector('.page-dashboard');
   await page.screenshot({ path: `${OUT}/v4-home.png`, fullPage: true });
   await page.goto(BASE + '#/settings');
   await page.waitForSelector('h1:has-text("Ajustes")');
@@ -471,7 +477,6 @@ await ctx.setOffline(false);
   const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2728}]/u;
   const heroText = await page.locator('.hero').innerText();
   ok(!emojiRe.test(heroText), 'saludo y frase sin emojis');
-  ok(!emojiRe.test(await page.locator('.area-grid').innerText()), 'tarjetas de áreas sin emojis');
   ok(!emojiRe.test(await page.locator('.task-list').first().innerText()), 'tareas sin emojis');
 }
 await page.goto(BASE + '#/finances');
@@ -593,7 +598,7 @@ await page.click('.fin-tabs [role=tab]:has-text("Fijos y meses")');
 await page.click('section:has-text("Cargos recurrentes") button:has-text("Agregar")');
 await page.fill('.modal input[placeholder^="Ej. Spotify"]', 'Internet');
 await page.locator('.modal .money-input input').fill('499');
-await page.fill('.modal input[inputmode=numeric]', String(new Date().getDate()));
+await page.fill('.modal input[inputmode=numeric]', String(Number(new Date().toLocaleString('en-US', { timeZone: 'America/Mexico_City', day: 'numeric' }))));
 await page.click('.modal .area-chip:has-text("Classica 788")');
 await page.click('.modal button[type=submit]');
 await page.waitForTimeout(300);
@@ -671,10 +676,6 @@ ok((await page.locator('.tx-row').count()) === 4, 'deshacer la eliminación');
 await page.click('button[aria-label="Periodo anterior"]');
 ok((await page.locator('.tx-row').count()) === 0, 'cambiar de periodo');
 await page.click('button:has-text("Periodo actual")');
-// Inicio muestra el resumen financiero
-await page.goto(BASE);
-await page.waitForSelector('.fin-glance');
-ok((await page.locator('.fin-glance').innerText()).includes('Te queda'), 'resumen de finanzas en el Inicio');
 // Respaldo y Excel con finanzas
 await page.goto(BASE + '#/settings');
 {
@@ -702,7 +703,7 @@ await ctx.setOffline(false);
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto(BASE + '#/vision');
   await page.waitForSelector('h1:has-text("Mi visión")');
-  ok((await page.locator('.sidebar .nav-list').first().innerText()).includes('Mi visión'), 'Mi visión en el menú');
+  ok((await page.locator('.section-tab.is-active').innerText()) === 'Mi visión', 'Mi visión como pestaña de “Yo”');
   await page.click('.page-header button:has-text("Nuevo tablero")');
   await page.fill('.modal input[placeholder^="Ej. Mi 2027"]', 'Mi 2027');
   await page.fill('.modal input[placeholder^="Ej. Calma"]', 'Calma, salud y aventura');
@@ -758,8 +759,8 @@ await ctx.setOffline(false);
   await page.click('a.back-link');
   ok((await page.locator('.vb-cover').innerText()).includes('4 elementos'), 'lista de tableros con portada');
   await page.goto(BASE);
-  await page.waitForSelector('.vb-glance');
-  ok((await page.locator('.vb-glance').innerText()).includes('Mi 2027') && (await page.locator('.vb-glance img').count()) === 2, 'Inicio muestra tu tablero');
+  await page.waitForSelector('.page-dashboard');
+  ok((await page.locator('a.hero-phrase[href="#/vision"]').count()) === 1, 'Mi día muestra una frase de tu tablero');
   // Respaldo completo con fotos
   await page.goto(BASE + '#/settings');
   const { unzipSync, strFromU8 } = createRequire(import.meta.url)('fflate');
