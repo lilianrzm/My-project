@@ -26,6 +26,10 @@ Aplicación personal de tareas, proyectos y planificación diaria, diseñada pri
 
 ---
 
+## Versión 3.7.1: tus metas de antes, en Mi año
+
+- **Mi año** ahora muestra “Tus metas que ya tenías”: las que están en camino sin fecha o con fecha de un año anterior. Con **“Pasar a 2027”** (o “Pasar todas”) quedan con fecha del 31 de diciembre y aparecen en tu año. Se puede deshacer.
+
 ## Versión 3.7: Mi año, para cumplir tus metas
 
 - **Mi año** (Yo → Mi año, la primera pestaña). En diciembre ya muestra el año siguiente para que lo planees, y con las flechas ves otros años.

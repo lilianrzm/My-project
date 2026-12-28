@@ -4481,3 +4481,10 @@
 .goal-week .gp-list {
   padding: 0 var(--sp-1);
 }
+
+.year-others {
+  margin-bottom: var(--sp-4);
+}
+.year-others .gp-list {
+  margin-top: var(--sp-2);
+}
