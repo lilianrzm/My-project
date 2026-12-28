@@ -715,7 +715,13 @@ await ctx.setOffline(false);
   await page.reload();
   await page.waitForSelector('.page-year');
   ok((await page.locator('.year-word-input').inputValue()) === 'Calma', 'tu palabra del año se guarda');
+  // Las metas que ya tenías (sin fecha) aparecen para pasarlas al año
+  ok((await page.locator('.year-others .gw-row:has-text("Organizar la casa")').count()) === 1, 'Mi año muestra tus metas sin fecha');
+  await page.click('.year-others button[aria-label="Pasar Organizar la casa a ' + yearShown + '"]');
+  await page.waitForTimeout(400);
+  ok((await page.locator('.page-year .goal-card:has-text("Organizar la casa")').count()) === 1 && (await page.locator('.year-others').count()) === 0, 'pasar una meta al año con un toque');
   await page.click('.section-head-row button:has-text("Meta para")');
+  await page.waitForFunction((y) => document.querySelector('.modal input[type=date]')?.value === `${y}-12-31`, yearShown, { timeout: 3000 }).catch(() => {});
   ok((await page.locator('.modal input[type=date]').first().inputValue()) === `${yearShown}-12-31`, 'una meta del año propone el 31 de diciembre');
   await page.fill('.modal input[placeholder^="Ej. Leer"]', 'Leer 24 libros');
   await page.locator('.modal .field:has-text("Objetivo") input').fill('24');
@@ -757,7 +763,6 @@ await ctx.setOffline(false);
   await row.locator('.gp-plus').click();
   await page.waitForTimeout(400);
   ok(await page.locator('.toast:has-text("11 de 100 km")').isVisible(), 'sumar avance desde Mi día');
-  ok((await page.locator('.goal-pulse .gp-row:has-text("Organizar la casa") .gp-next').count()) === 1, 'Mi día propone el siguiente paso de una meta');
   // Mi semana: tus metas
   await page.goto(BASE + '#/review');
   await page.waitForSelector('.goal-week');

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { formatDayMonthYear } from '../domain/dates';
 import { ChevronLeft, ChevronRight, Plus, Sparkles, Target } from 'lucide-react';
 import { useData } from '../state/data';
-import { routeHref, useFeedback, useUI } from '../state/ui';
+import { useFeedback, useUI } from '../state/ui';
 import * as repo from '../db/repo';
 import type { Goal } from '../domain/types';
 import { PACE_LABEL, PACE_RANK, goalPace, goalsForYear, monthActivity, yearProgress, type PaceStatus } from '../domain/goals';
@@ -32,7 +33,11 @@ export function YearPage({ year }: { year: number }) {
     for (const { pace } of withPace) m.set(pace.status, (m.get(pace.status) ?? 0) + 1);
     return m;
   }, [withPace]);
-  const undated = goals.filter((g) => g.status === 'active' && !g.dueDate && !g.startDate).length;
+  // Tus otras metas en camino: sin fecha o de un año anterior. Se pueden pasar a este año con un toque.
+  const others = useMemo(
+    () => (year >= thisYear ? goals.filter((g) => g.status === 'active' && !mine.includes(g) && ((!g.dueDate && !g.startDate) || (g.dueDate ?? g.startDate)!.slice(0, 4) < String(year))) : []),
+    [goals, mine, year, thisYear],
+  );
   const months = useMemo(() => monthActivity(year, mine, tasks, habits, habitLogs), [year, mine, tasks, habits, habitLogs]);
   const maxMonth = Math.max(1, ...months);
   const plan = settings.years[String(year)] ?? { word: '', intention: '' };
@@ -90,6 +95,8 @@ export function YearPage({ year }: { year: number }) {
           </button>
         </div>
 
+        {others.length > 0 && <OtherGoals goals={others} year={year} thisYear={thisYear} />}
+
         {mine.length === 0 ? (
           <div className="card year-start">
             <h3 className="card-title">
@@ -120,11 +127,6 @@ export function YearPage({ year }: { year: number }) {
           </ul>
         )}
 
-        {undated > 0 && (
-          <p className="small muted year-undated">
-            Tienes {undated} meta{undated === 1 ? '' : 's'} sin fecha. <a href={routeHref({ name: 'goals' })}>Dales fecha</a> para verlas aquí y saber si vas a tiempo.
-          </p>
-        )}
       </section>
 
       {mine.length > 0 && (year <= thisYear || months.some(Boolean)) && (
@@ -184,6 +186,53 @@ export function YearPage({ year }: { year: number }) {
         onClose={() => setEditing(null)}
         defaults={{ dueDate: `${year}-12-31`, startDate: year > thisYear ? `${year}-01-01` : null }}
       />
+    </div>
+  );
+}
+
+/** Metas que ya tenías (sin fecha o de otro año): aparecen aquí para pasarlas a este año. */
+function OtherGoals({ goals, year, thisYear }: { goals: Goal[]; year: number; thisYear: number }) {
+  const { toast } = useFeedback();
+  const move = async (list: Goal[]) => {
+    const before = list.map((g) => ({ id: g.id, dueDate: g.dueDate, startDate: g.startDate }));
+    try {
+      for (const g of list) await repo.updateGoal(g.id, { dueDate: `${year}-12-31`, startDate: year > thisYear ? `${year}-01-01` : g.startDate });
+      toast({
+        message: list.length === 1 ? `“${list[0].title}” ahora es de tu ${year}` : `${list.length} metas ahora son de tu ${year}`,
+        tone: 'success',
+        action: { label: 'Deshacer', run: () => Promise.all(before.map((b) => repo.updateGoal(b.id, { dueDate: b.dueDate, startDate: b.startDate }))).then(() => undefined) },
+      });
+    } catch (e) {
+      toast({ message: errorMessage(e), tone: 'error' });
+    }
+  };
+  return (
+    <div className="card year-others">
+      <div className="day-head">
+        <h3 className="card-title">Tus metas que ya tenías</h3>
+        {goals.length > 1 && (
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => void move(goals)}>
+            Pasar todas a {year}
+          </button>
+        )}
+      </div>
+      <p className="small muted">Pásalas a {year} para verlas aquí y saber si vas a tiempo. Quedan con fecha del 31 de diciembre; puedes cambiarla después.</p>
+      <ul className="gp-list">
+        {goals.map((g) => (
+          <li key={g.id} className="gw-row" style={{ '--g': g.color } as CSSProperties}>
+            <span className="gp-emoji" aria-hidden="true">
+              {g.emoji}
+            </span>
+            <div className="gp-main">
+              <span className="gp-title">{g.title}</span>
+              <span className="small muted">{g.dueDate ? `Con fecha del ${formatDayMonthYear(g.dueDate)}` : 'Sin fecha'}</span>
+            </div>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void move([g])} aria-label={`Pasar ${g.title} a ${year}`}>
+              Pasar a {year}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
