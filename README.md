@@ -26,6 +26,21 @@ Aplicación personal de tareas, proyectos y planificación diaria, diseñada pri
 
 ---
 
+## Versión 3.7: Mi año, para cumplir tus metas
+
+- **Mi año** (Yo → Mi año, la primera pestaña). En diciembre ya muestra el año siguiente para que lo planees, y con las flechas ves otros años.
+  - **Tu palabra del año** y cómo quieres sentirte.
+  - **Tus metas del año**, ordenadas por las que más te necesitan, con un resumen: “2 vas a tiempo · 1 necesita un empujón”.
+  - **Tu constancia mes a mes**: pasos terminados, avances registrados y hábitos ligados a tus metas.
+  - Una guía corta para planear el año (pocas metas, un porqué, medirlas, un hábito, revisarlas cada semana, sin culpa).
+- **¿Voy a tiempo?** Cada meta con fecha compara tu avance con el ritmo que necesitas y te dice **cuánto te toca por semana o por mes** para llegar. La barra marca dónde deberías ir hoy, y los primeros días no te juzga.
+- **Ver mi avance**: una gráfica de tu avance real contra la línea del ritmo ideal. Las metas de número guardan su historial día a día desde ahora.
+- **Hábitos que te acercan**: al crear o editar una meta puedes ligarle hábitos, y la tarjeta muestra cuántos días los hiciste en la semana.
+- **Para que se cumpla**: si a una meta le falta un porqué, una forma de medirla, una fecha o un hábito, la tarjeta te lo dice.
+- **Mi día** tiene “Para tus metas”: las que necesitan un empujón, con “+1” a la mano o el siguiente paso.
+- **Mi semana** tiene “Tus metas esta semana”: cuánto avanzó cada una (“+3 libros esta semana”) y cómo va su ritmo.
+- No cambia la estructura de la base de datos. Los datos nuevos (historial, fecha de inicio, hábitos ligados y palabra del año) viajan en tu copia de seguridad.
+
 ## Versión 3.6: menos pestañas, más orden
 
 - El menú ahora tiene solo **cuatro secciones**: **Mi día**, **Pendientes**, **Yo** y **Mi dinero**. Abajo quedan Ajustes y “Anotar algo”, y arriba Buscar.

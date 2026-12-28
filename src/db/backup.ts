@@ -278,6 +278,7 @@ export function parseBackup(text: string): ParsedBackup {
   const habitLogs = list('habitLogs', (v) => normalizeHabitLog(v)).filter((l) => habitIds.has(l.habitId));
   const journal = list('journal', (v) => normalizeJournal(v)).map(({ id: _id, ...j }) => j);
   const goalIds = new Set(goals.map((g) => g.id));
+  for (const h of habits) if (h.goalId && !goalIds.has(h.goalId)) h.goalId = null;
   const finCategories = list('finCategories', (v) => normalizeFinanceCategory(v));
   const transactions = list('transactions', (v) => normalizeTransaction(v));
   const savings = list('savings', (v) => normalizeSavings(v));

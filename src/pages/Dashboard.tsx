@@ -10,6 +10,7 @@ import { TaskList } from '../components/TaskList';
 import { EmptyState } from '../components/ui';
 import { JournalCard } from '../components/Journal';
 import { HabitCheck } from './Habits';
+import { GoalNudges } from '../components/GoalPulse';
 
 const SUBTITLES = [
   '¡Hoy puede ser un gran día!',
@@ -178,6 +179,8 @@ export function Dashboard() {
           </div>
         )}
       </section>
+
+      <GoalNudges />
 
       <JournalCard date={today} compact />
     </div>
