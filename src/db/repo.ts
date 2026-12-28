@@ -3,7 +3,7 @@
  * La interfaz nunca toca Dexie directamente para escribir.
  */
 import { db } from './db';
-import { todayISO } from '../domain/dates';
+import { addDays, todayISO } from '../domain/dates';
 import { nextOccurrenceDate } from '../domain/recurrence';
 import type {
   Goal,
@@ -820,7 +820,9 @@ export async function restoreAttachment(d: AttachmentDeletion): Promise<void> {
 
 export async function createGoal(g: Pick<Goal, 'title'> & Partial<Goal>): Promise<Goal> {
   const ts = nowTs();
-  const goal = normalizeGoal({ kind: 'check', target: 1, current: 0, ...g, id: newId(), status: 'active', order: Date.now(), createdAt: ts, updatedAt: ts });
+  const base = normalizeGoal({ kind: 'check', target: 1, current: 0, ...g, id: newId(), status: 'active', order: Date.now(), createdAt: ts, updatedAt: ts });
+  // Las metas de número guardan su punto de partida (con fecha de ayer, para que el avance de hoy cuente)
+  const goal = base.kind === 'count' && base.log.length === 0 ? { ...base, log: [{ date: addDays(todayISO(), -1), value: base.current }] } : base;
   await db.goals.add(goal);
   return goal;
 }
@@ -832,6 +834,13 @@ export async function updateGoal(id: string, patch: Partial<Omit<Goal, 'id' | 'c
     if (!cur) throw new Error('La meta ya no existe.');
     const ts = nowTs();
     const next = normalizeGoal({ ...cur, ...patch, id, updatedAt: ts });
+    // Historial: el valor con el que termina cada día (una sola entrada por día)
+    if (next.kind === 'count' && (next.current !== cur.current || next.log.length === 0)) {
+      const today = todayISO();
+      // Metas de antes de 3.7 (sin historial): su valor previo queda como punto de partida
+      if (next.log.length === 0) next.log = [{ date: addDays(today, -1), value: cur.current }];
+      next.log = [...next.log.filter((e) => e.date !== today), { date: today, value: next.current }].sort((a, b) => a.date.localeCompare(b.date));
+    }
     let achieved = false;
     if (next.kind === 'count' && next.status === 'active' && next.target > 0 && next.current >= next.target) {
       next.status = 'achieved';
@@ -849,22 +858,35 @@ export async function updateGoal(id: string, patch: Partial<Omit<Goal, 'id' | 'c
 }
 
 /** Elimina una meta. Sus tareas se conservan (solo pierden el vínculo). */
-export async function deleteGoal(id: string): Promise<{ goal: Goal; taskIds: string[] } | null> {
-  return db.transaction('rw', [db.goals, db.tasks], async () => {
+export async function deleteGoal(id: string): Promise<{ goal: Goal; taskIds: string[]; habitIds: string[] } | null> {
+  return db.transaction('rw', [db.goals, db.tasks, db.habits], async () => {
     const goal = await db.goals.get(id);
     if (!goal) return null;
     const tasks = await db.tasks.where('goalId').equals(id).toArray();
     await db.tasks.bulkPut(tasks.map((t) => ({ ...t, goalId: null })));
+    const habits = (await db.habits.toArray()).filter((h) => h.goalId === id);
+    await db.habits.bulkPut(habits.map((h) => ({ ...h, goalId: null })));
     await db.goals.delete(id);
-    return { goal, taskIds: tasks.map((t) => t.id) };
+    return { goal, taskIds: tasks.map((t) => t.id), habitIds: habits.map((h) => h.id) };
   });
 }
 
-export async function restoreGoal(d: { goal: Goal; taskIds: string[] }): Promise<void> {
-  await db.transaction('rw', [db.goals, db.tasks], async () => {
+export async function restoreGoal(d: { goal: Goal; taskIds: string[]; habitIds?: string[] }): Promise<void> {
+  await db.transaction('rw', [db.goals, db.tasks, db.habits], async () => {
     await db.goals.put(d.goal);
     const tasks = (await db.tasks.bulkGet(d.taskIds)).filter((t): t is Task => !!t && t.goalId === null);
     await db.tasks.bulkPut(tasks.map((t) => ({ ...t, goalId: d.goal.id })));
+    const habits = (await db.habits.bulkGet(d.habitIds ?? [])).filter((h): h is Habit => !!h && !h.goalId);
+    await db.habits.bulkPut(habits.map((h) => ({ ...h, goalId: d.goal.id })));
+  });
+}
+
+/** Guarda tu palabra e intención del año. */
+export async function saveYearPlan(year: number, plan: { word: string; intention: string }): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const current = (await db.settings.get('settings'))?.value ?? DEFAULT_SETTINGS;
+    const years = { ...(current.years ?? {}), [String(year)]: plan };
+    await db.settings.put({ key: 'settings', value: normalizeSettings({ ...current, years }) });
   });
 }
 

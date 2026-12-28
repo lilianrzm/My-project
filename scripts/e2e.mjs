@@ -417,7 +417,7 @@ ok((await page.locator('a:has-text("Todo lo que he terminado")').count()) === 1,
   ok(nav.join('|') === 'Mi día|Pendientes|Yo|Mi dinero', 'menú de cuatro secciones');
   ok((await page.locator('.sidebar-foot').innerText()).includes('Ajustes') && (await page.locator('.sidebar-foot').innerText()).includes('Anotar algo'), 'Ajustes y “Anotar algo” abajo del menú');
   ok((await page.locator('.sidebar .nav-link.is-active .nav-label').innerText()) === 'Yo', 'Mis logros queda dentro de “Yo”');
-  ok((await page.locator('.section-tabs .section-tab').allInnerTexts()).map((t) => t.replace(/\d+/g, '').trim()).join('|') === 'Hábitos|Metas|Mi visión|Logros|Mi semana', 'pestañas de “Yo”');
+  ok((await page.locator('.section-tabs .section-tab').allInnerTexts()).map((t) => t.replace(/\d+/g, '').trim()).join('|') === 'Mi año|Hábitos|Metas|Mi visión|Logros|Mi semana', 'pestañas de “Yo”');
   await page.click('.sidebar .nav-link:has-text("Pendientes")');
   await page.waitForSelector('.section-tab.is-active:has-text("Ideas sueltas")');
   await page.click('.section-tab:has-text("Lo que viene")');
@@ -698,6 +698,76 @@ await page.waitForSelector('.fin-sheet', { timeout: 10000 });
 ok(true, 'Finanzas abre sin conexión');
 await ctx.setOffline(false);
 
+// =================== Mi año: metas del año, ritmo y avance ===================
+{
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const mxDay = (offset = 0) => new Date(Date.now() + offset * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+  await page.goto(BASE);
+  await page.click('.sidebar .nav-link:has-text("Yo")');
+  await page.waitForSelector('.page-year');
+  ok((await page.locator('.section-tab.is-active').innerText()).startsWith('Mi año'), 'Yo abre en Mi año');
+  const yearShown = Number(await page.locator('.year-title').innerText());
+  const t0 = mxDay();
+  ok(yearShown === Number(t0.slice(0, 4)) + (t0.slice(5, 7) === '12' ? 1 : 0), 'Mi año muestra el año por planear (en diciembre, el siguiente)');
+  await page.fill('.year-word-input', 'Calma');
+  await page.press('.year-word-input', 'Enter');
+  await page.waitForTimeout(300);
+  await page.reload();
+  await page.waitForSelector('.page-year');
+  ok((await page.locator('.year-word-input').inputValue()) === 'Calma', 'tu palabra del año se guarda');
+  await page.click('.section-head-row button:has-text("Meta para")');
+  ok((await page.locator('.modal input[type=date]').first().inputValue()) === `${yearShown}-12-31`, 'una meta del año propone el 31 de diciembre');
+  await page.fill('.modal input[placeholder^="Ej. Leer"]', 'Leer 24 libros');
+  await page.locator('.modal .field:has-text("Objetivo") input').fill('24');
+  await page.fill('.modal input[placeholder="libros, km, $"]', 'libros');
+  await page.fill('.modal textarea[placeholder^="Tu motivación"]', 'Porque leer me calma');
+  await page.locator('.modal .area-chip:has-text("Leer")').first().click();
+  await page.click('.modal button:has-text("Crear meta")');
+  await page.waitForTimeout(400);
+  const yc = page.locator('.page-year .goal-card:has-text("Leer 24 libros")');
+  ok((await yc.count()) === 1, 'la meta aparece en Mi año');
+  ok((await yc.locator('.linked-habits').innerText()).includes('Leer'), 'un hábito ligado a la meta se ve en su tarjeta');
+  ok((await yc.locator('.pace-chip').count()) === 1, 'la meta muestra su ritmo');
+  // Una meta en curso que va atrasada
+  await page.goto(BASE + '#/goals');
+  await page.click('.page-header button:has-text("Nueva meta")');
+  await page.fill('.modal input[placeholder^="Ej. Leer"]', 'Correr 100 km');
+  await page.locator('.modal .field:has-text("Objetivo") input').fill('100');
+  await page.fill('.modal input[placeholder="libros, km, $"]', 'km');
+  await page.locator('.modal input[type=date]').nth(0).fill(mxDay(60));
+  await page.locator('.modal input[type=date]').nth(1).fill(mxDay(-60));
+  await page.click('.modal button:has-text("Crear meta")');
+  await page.waitForTimeout(400);
+  const rc = page.locator('.goal-card:has-text("Correr 100 km")');
+  await rc.locator('.count-input input').fill('10');
+  await rc.locator('.count-input input').press('Enter');
+  await page.waitForTimeout(400);
+  ok((await rc.locator('.pace-chip').innerText()) === 'Necesita un empujón', 'detecta cuando una meta va atrasada');
+  ok((await rc.locator('.goal-need').innerText()).includes('por semana'), 'dice cuánto necesitas por semana para llegar');
+  ok((await rc.locator('.pace-mark').count()) === 1, 'la barra marca dónde deberías ir hoy');
+  ok((await rc.locator('.coach-hint').innerText()).includes('un porqué'), 'sugiere lo que le falta a la meta');
+  await rc.locator('button:has-text("Ver mi avance")').click();
+  ok((await rc.locator('.goal-chart .gc-real').count()) === 1 && (await rc.locator('.goal-chart .gc-ideal').count()) === 1, 'gráfica de avance contra el ritmo ideal');
+  // Mi día: para tus metas
+  await page.goto(BASE);
+  await page.waitForSelector('.goal-pulse');
+  const row = page.locator('.goal-pulse .gp-row:has-text("Correr 100 km")');
+  ok((await row.count()) === 1, 'Mi día muestra las metas que necesitan un empujón');
+  ok((await page.locator('.goal-pulse .gp-row').first().innerText()).includes('Correr 100 km'), 'primero la que va atrasada');
+  await row.locator('.gp-plus').click();
+  await page.waitForTimeout(400);
+  ok(await page.locator('.toast:has-text("11 de 100 km")').isVisible(), 'sumar avance desde Mi día');
+  ok((await page.locator('.goal-pulse .gp-row:has-text("Organizar la casa") .gp-next').count()) === 1, 'Mi día propone el siguiente paso de una meta');
+  // Mi semana: tus metas
+  await page.goto(BASE + '#/review');
+  await page.waitForSelector('.goal-week');
+  ok((await page.locator('.goal-week .gw-row:has-text("Correr 100 km")').innerText()).includes('+11 km esta semana'), 'Mi semana: cuánto avanzó cada meta');
+  await page.screenshot({ path: `${OUT}/v7-week.png`, fullPage: true });
+  await page.goto(BASE + '#/year');
+  await page.waitForSelector('.page-year');
+  await page.screenshot({ path: `${OUT}/v7-year.png`, fullPage: true });
+}
+
 // =================== Mi visión y estilo diario ===================
 {
   await page.setViewportSize({ width: 1180, height: 820 });
@@ -802,7 +872,7 @@ for (const [w, h, label] of [
   [390, 844, 'telefono'],
 ]) {
   await page.setViewportSize({ width: w, height: h });
-  for (const r of ['dashboard', 'today', 'habits', 'goals', 'finances', 'vision', 'achievements', 'calendar', 'settings']) {
+  for (const r of ['dashboard', 'today', 'habits', 'goals', 'year', 'finances', 'vision', 'achievements', 'calendar', 'settings']) {
     await page.goto(BASE + '#/' + r);
     await page.waitForTimeout(350);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth || document.querySelector('.main').scrollWidth > document.querySelector('.main').clientWidth);

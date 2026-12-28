@@ -35,8 +35,9 @@ export const SECTIONS: Section[] = [
   {
     id: 'me',
     label: 'Yo',
-    home: 'habits',
+    home: 'year',
     tabs: [
+      { name: 'year', label: 'Mi año' },
       { name: 'habits', label: 'Hábitos' },
       { name: 'goals', label: 'Metas' },
       { name: 'vision', label: 'Mi visión' },

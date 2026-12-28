@@ -20,11 +20,13 @@ import { GoalsPage } from './pages/Goals';
 import { AchievementsPage } from './pages/Achievements';
 import { FinancesPage } from './pages/Finances';
 import { VisionPage } from './pages/Vision';
+import { YearPage } from './pages/Year';
+import { planningYear } from './domain/goals';
 import { setCelebrations } from './celebrate';
 import { applyAppearance, isPreviewing } from './theme';
 
 function Page() {
-  const { route } = useUI();
+  const { route, today } = useUI();
   switch (route.name) {
     case 'inbox':
       return <InboxPage />;
@@ -48,6 +50,10 @@ function Page() {
       return <AchievementsPage />;
     case 'finances':
       return <FinancesPage />;
+    case 'year': {
+      const y = route.id ? Number(route.id) : planningYear(today);
+      return <YearPage key={y} year={y} />;
+    }
     case 'vision':
       return <VisionPage key={route.id ?? 'all'} boardId={route.id ?? null} />;
     case 'review':
@@ -75,6 +81,7 @@ const TITLES: Record<string, string> = {
   achievements: 'Mis logros',
   finances: 'Mi dinero',
   vision: 'Mi visión',
+  year: 'Mi año',
   review: 'Mi semana',
   search: 'Buscar',
   settings: 'Ajustes',

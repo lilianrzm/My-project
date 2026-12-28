@@ -9,6 +9,7 @@ import { TaskList } from '../components/TaskList';
 import { PageHeader, Section } from '../components/ui';
 import { JournalCard } from '../components/Journal';
 import { StatsList } from './Achievements';
+import { GoalWeek } from '../components/GoalPulse';
 
 /** Mi semana: mirar con cariño lo que pasó y decidir qué quieres para la próxima. */
 export function ReviewPage() {
@@ -75,6 +76,8 @@ export function ReviewPage() {
           <p className="muted small pad">Todavía nada terminado esta semana, y está bien. Cada pequeño paso cuenta.</p>
         )}
       </Section>
+
+      <GoalWeek from={data.weekStart} to={data.weekEnd} />
 
       <Section title="Tus números de la semana">
         <StatsList stats={data.stats} />

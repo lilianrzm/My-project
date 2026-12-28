@@ -346,6 +346,7 @@ export function normalizeSettings(v: unknown): Settings {
     celebrations: s.celebrations !== false,
     financeCutDay: Number.isInteger(s.financeCutDay) && (s.financeCutDay as number) >= 1 && (s.financeCutDay as number) <= 28 ? (s.financeCutDay as number) : 11,
     defaultCardId: idOrNull(s.defaultCardId),
+    years: normalizeYears(s.years),
     closureResults: normalizeOptions(s.closureResults, DEFAULT_CLOSURE_RESULTS),
     attentionTypes: normalizeOptions(s.attentionTypes, DEFAULT_ATTENTION_TYPES),
     analytics: {
@@ -358,6 +359,30 @@ export function normalizeSettings(v: unknown): Settings {
 
 
 const GOAL_KINDS = ['count', 'tasks', 'check'];
+
+function normalizeGoalLog(v: unknown): Goal['log'] {
+  if (!Array.isArray(v)) return [];
+  const byDate = new Map<string, number>();
+  for (const e of v) {
+    if (isObj(e) && isValidISODate(e.date) && typeof e.value === 'number' && Number.isFinite(e.value)) byDate.set(e.date, Math.max(0, e.value));
+  }
+  return [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-1500)
+    .map(([date, value]) => ({ date, value }));
+}
+
+function normalizeYears(v: unknown): Settings['years'] {
+  if (!isObj(v)) return {};
+  const out: Settings['years'] = {};
+  for (const [k, y] of Object.entries(v)) {
+    if (!/^\d{4}$/.test(k) || !isObj(y)) continue;
+    const word = str(y.word, 40).trim();
+    const intention = str(y.intention, 300).trim();
+    if (word || intention) out[k] = { word, intention };
+  }
+  return out;
+}
 
 export function normalizeGoal(v: unknown, now = new Date().toISOString()): Goal {
   if (!isObj(v) || !isId(v.id)) throw new ValidationError('Una meta no tiene identificador.');
@@ -377,6 +402,8 @@ export function normalizeGoal(v: unknown, now = new Date().toISOString()): Goal 
     unit: str(v.unit, 40).trim(),
     dueDate: isValidISODate(v.dueDate) ? v.dueDate : null,
     why: str(v.why, LIMITS.description),
+    startDate: isValidISODate(v.startDate) ? v.startDate : null,
+    log: normalizeGoalLog(v.log),
     status,
     achievedAt: status === 'achieved' ? tsOrNull(v.achievedAt) ?? ts(v.updatedAt, now) : null,
     order: num(v.order, 0),
@@ -397,6 +424,7 @@ export function normalizeHabit(v: unknown, now = new Date().toISOString()): Habi
     color: color(v.color, '#9FD3A8'),
     categoryId: idOrNull(v.categoryId),
     weekdays: Array.isArray(v.weekdays) ? [...new Set(v.weekdays.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))].sort() : [],
+    goalId: idOrNull(v.goalId),
     archived: v.archived === true,
     order: num(v.order, 0),
     createdAt,

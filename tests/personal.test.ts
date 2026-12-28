@@ -12,7 +12,7 @@ beforeEach(async () => {
   await repo.initDatabase();
 });
 
-const habit = (o: Partial<Habit> = {}): Habit => ({ id: 'h', title: 'Agua', emoji: '💧', color: '#9FD3A8', categoryId: null, weekdays: [], archived: false, order: 0, createdAt: '2026-11-01T12:00:00.000Z', updatedAt: '', ...o });
+const habit = (o: Partial<Habit> = {}): Habit => ({ id: 'h', title: 'Agua', emoji: '💧', color: '#9FD3A8', categoryId: null, weekdays: [], goalId: null, archived: false, order: 0, createdAt: '2026-11-01T12:00:00.000Z', updatedAt: '', ...o });
 
 describe('migración v2 → v3', () => {
   it('añade emoji a las áreas, colores alegres y conserva todo', async () => {

@@ -4082,3 +4082,402 @@
   align-items: center;
   gap: 4px;
 }
+
+/* ------------------------------------------------------------------ */
+/* 3.7: Mi año, ritmo de metas y gráfica de avance                      */
+/* ------------------------------------------------------------------ */
+
+.pace-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--surface-2, rgba(57, 59, 53, 0.06));
+  color: var(--text-2);
+}
+.pace-ahead,
+.pace-done {
+  background: color-mix(in srgb, #9fd3a8 40%, transparent);
+  color: #2f5f3a;
+}
+.pace-ontrack {
+  background: color-mix(in srgb, #9dbbe8 38%, transparent);
+  color: #2d4a73;
+}
+.pace-behind,
+.pace-overdue {
+  background: color-mix(in srgb, #f5cf6b 45%, transparent);
+  color: #6b4d08;
+}
+.goal-pace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.goal-pace-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.goal-need {
+  margin: 0;
+  color: var(--text-2);
+}
+.goal-need strong {
+  color: var(--text);
+}
+.pace-bar {
+  position: relative;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--hairline, rgba(57, 59, 53, 0.08));
+  overflow: visible;
+}
+.pace-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--g, var(--accent));
+  transition: width var(--t-slow) var(--ease);
+}
+.pace-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--text);
+  opacity: 0.55;
+}
+.coach-hint {
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--highlight);
+  color: var(--text);
+}
+.linked-habits {
+  list-style: none;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.linked-habits li {
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+}
+
+.goal-chart {
+  margin: var(--sp-3) 0 0;
+}
+.goal-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.gc-grid {
+  stroke: var(--hairline, rgba(57, 59, 53, 0.08));
+  stroke-width: 1;
+}
+.gc-base {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+.gc-ideal {
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  opacity: 0.7;
+}
+.gc-today {
+  stroke: var(--text-2);
+  stroke-width: 1;
+  opacity: 0.35;
+}
+.gc-real {
+  fill: none;
+  stroke: var(--g, var(--accent));
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.gc-dot {
+  fill: var(--g, var(--accent));
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.gc-label {
+  font-size: 10px;
+  fill: var(--text-2);
+}
+.gc-legend {
+  display: flex;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  margin-top: var(--sp-1);
+}
+.gc-key {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  vertical-align: middle;
+  margin-right: 4px;
+  border-top: 2.5px solid var(--g, var(--accent));
+}
+.gc-key-ideal {
+  border-top: 1.5px dashed var(--text-2);
+}
+
+/* Mi año */
+.year-hero {
+  text-align: center;
+  padding: var(--sp-6) var(--sp-4) var(--sp-6);
+  margin-bottom: var(--sp-5);
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(circle at 15% 25%, rgba(244, 166, 184, 0.32), transparent 45%),
+    radial-gradient(circle at 85% 20%, rgba(185, 163, 227, 0.28), transparent 42%),
+    radial-gradient(circle at 60% 100%, rgba(245, 207, 107, 0.28), transparent 45%),
+    var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.year-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+.year-switch .eyebrow {
+  margin: 0;
+}
+.year-title {
+  font-size: clamp(3.4rem, 2.4rem + 4vw, 5.4rem);
+  line-height: 1;
+  margin: var(--sp-2) 0 var(--sp-3);
+}
+.year-sub {
+  font-family: var(--font-serif);
+  font-style: var(--display-italic);
+  font-size: clamp(1.05rem, 1rem + 0.4vw, 1.25rem);
+  color: var(--text-2);
+  margin: 0;
+}
+.year-bar {
+  max-width: 360px;
+  height: 8px;
+  margin: var(--sp-3) auto 0;
+  border-radius: var(--r-pill);
+  background: var(--hairline, rgba(57, 59, 53, 0.08));
+  overflow: hidden;
+}
+.year-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.year-word {
+  display: grid;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+.year-word-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.year-word .year-word-input {
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem);
+  font-weight: var(--display-weight, 500);
+  border: none;
+  border-bottom: 1px dashed var(--border-strong);
+  border-radius: 0;
+  background: transparent;
+  padding: var(--sp-1) 0;
+  min-height: 0;
+}
+.year-word .year-word-input:focus {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+.section-head-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-4);
+}
+.year-summary {
+  margin: var(--sp-1) 0 0;
+}
+.year-goals {
+  margin-bottom: var(--sp-6);
+}
+.year-start .year-steps {
+  margin: var(--sp-3) 0 var(--sp-4);
+  padding-left: 1.3em;
+  display: grid;
+  gap: var(--sp-2);
+}
+.year-undated {
+  margin-top: var(--sp-3);
+}
+.year-months {
+  list-style: none;
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  align-items: end;
+}
+.year-months li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.ym-bar {
+  position: relative;
+  width: 100%;
+  max-width: 28px;
+  height: 72px;
+  border-radius: 6px;
+  background: var(--hairline, rgba(57, 59, 53, 0.06));
+  overflow: hidden;
+}
+.ym-bar span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  opacity: 0.8;
+}
+.ym-n {
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  min-height: 1em;
+  color: var(--text-2);
+}
+.ym-m {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.year-months li.is-current .ym-m {
+  color: var(--accent-strong);
+}
+.year-tips {
+  margin-top: var(--sp-5);
+}
+.year-tips summary {
+  cursor: pointer;
+  list-style: none;
+}
+.year-tips summary::-webkit-details-marker {
+  display: none;
+}
+.year-tips summary::after {
+  content: '＋';
+  margin-left: auto;
+  color: var(--text-2);
+}
+.year-tips[open] summary::after {
+  content: '－';
+}
+.year-tips ul {
+  margin: var(--sp-3) 0 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+/* Para tus metas (Mi día) y Tus metas esta semana */
+.gp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.gp-list > li + li {
+  border-top: 1px solid var(--hairline, var(--border));
+}
+.gp-row,
+.gw-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+}
+.gp-emoji {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--g, var(--accent)) 25%, transparent);
+  font-size: 1.15rem;
+}
+.gp-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gp-title {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gp-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.gp-next {
+  align-self: flex-start;
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent-strong);
+  text-align: left;
+  cursor: pointer;
+}
+.gp-plus {
+  flex: none;
+}
+.gp-waiting {
+  margin: var(--sp-2) 0 0;
+}
+.goal-pulse-empty .btn {
+  margin-top: var(--sp-3);
+}
+.gw-delta {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.goal-week .gp-list {
+  padding: 0 var(--sp-1);
+}

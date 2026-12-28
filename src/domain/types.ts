@@ -172,6 +172,11 @@ export interface Tag {
 export type GoalKind = 'count' | 'tasks' | 'check';
 export type GoalStatus = 'active' | 'achieved' | 'archived';
 
+export interface GoalLogEntry {
+  date: ISODate;
+  value: number;
+}
+
 export interface Goal {
   id: string;
   title: string;
@@ -185,6 +190,10 @@ export interface Goal {
   dueDate: ISODate | null;
   /** ¿Por qué es importante para mí? */
   why: string;
+  /** Desde cuándo cuenta el ritmo (null = desde que se creó). */
+  startDate: ISODate | null;
+  /** Historial de avance de las metas de número: el valor al final de cada día. */
+  log: GoalLogEntry[];
   status: GoalStatus;
   achievedAt: Timestamp | null;
   order: number;
@@ -200,6 +209,8 @@ export interface Habit {
   categoryId: string | null;
   /** Días en que toca (0 = domingo … 6 = sábado). Vacío = todos los días. */
   weekdays: number[];
+  /** Meta a la que te acerca este hábito (opcional). */
+  goalId: string | null;
   archived: boolean;
   order: number;
   createdAt: Timestamp;
@@ -303,6 +314,13 @@ export interface Settings {
   financeCutDay: number;
   /** Tarjeta que se propone al registrar un gasto. */
   defaultCardId: string | null;
+  /** Tu plan de cada año: palabra e intención (clave = año, p. ej. "2027"). */
+  years: Record<string, YearPlan>;
+}
+
+export interface YearPlan {
+  word: string;
+  intention: string;
 }
 
 export interface SettingRow {
@@ -350,6 +368,7 @@ export const DEFAULT_SETTINGS: Settings = {
   celebrations: true,
   financeCutDay: 11,
   defaultCardId: null,
+  years: {},
 };
 
 export const STATUS_LABEL: Record<TaskStatus, string> = {
