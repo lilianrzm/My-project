@@ -6,6 +6,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:4173/';
 const OUT = 'test-results';
+/** El botón + visible según el estilo (riel en Amanecer, barra en Bloques, flotante en Noche y Clásico). */
+const ADD_BTN = '.sidebar-add:visible, .bn-add:visible, .fab:visible';
 mkdirSync(OUT, { recursive: true });
 
 let failures = 0;
@@ -28,7 +30,7 @@ page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 page.on('pageerror', (e) => errors.push(String(e)));
 
 const addTask = async (title, opts = {}) => {
-  await page.click('.fab');
+  await page.locator(ADD_BTN).first().click();
   await page.fill('.qa-input', title);
   if (opts.today) await page.click('.qa-chips >> text=Hoy');
   if (opts.tomorrow) await page.click('.qa-chips >> text=Mañana');
@@ -77,7 +79,7 @@ await addTask('Comprar flores para la mesa');
 ok((await rowCount()) === 3, 'captura rápida crea tareas en Inbox');
 
 // Validación: título vacío
-await page.click('.fab');
+await page.locator(ADD_BTN).first().click();
 await page.click('.quick-add button[type=submit]');
 ok(await page.locator('.quick-add .field-error').isVisible(), 'título vacío muestra error');
 await page.keyboard.press('Escape');
@@ -278,22 +280,60 @@ ok(page.url().endsWith('#/search'), 'atajo / abre búsqueda');
 await page.goto(BASE + '#/settings');
 await page.waitForSelector('#apariencia');
 ok((await page.evaluate(() => document.documentElement.dataset.palette)) === 'sorbet', 'paleta alegre “Sorbete” por defecto');
+ok((await page.evaluate(() => document.documentElement.dataset.style)) === 'amanecer', '4.0: estilo Amanecer por defecto');
+ok((await page.locator('#apariencia .ap-option:has-text("Rose & Cream")').count()) === 0, '4.0: la paleta solo se elige en el estilo Clásico');
+await page.click('#apariencia .style-option:has-text("Clásico")');
 await page.click('#apariencia .ap-option:has-text("Rose & Cream")');
 ok((await page.evaluate(() => document.documentElement.dataset.palette)) === 'rose', 'apariencia: vista previa inmediata');
 await page.click('#apariencia button:has-text("Cancelar cambios")');
 ok((await page.evaluate(() => document.documentElement.dataset.palette)) === 'sorbet', 'apariencia: cancelar revierte');
+await page.click('#apariencia .style-option:has-text("Clásico")');
 await page.click('#apariencia .ap-option:has-text("Sage & Linen")');
 await page.click('#apariencia .ap-option:has-text("Editorial")');
 await page.click('#apariencia button:has-text("Guardar apariencia")');
 await page.waitForFunction(() => (localStorage.getItem('tde-appearance') || '').includes('sage'), null, { timeout: 5000 });
 await page.reload({ waitUntil: 'domcontentloaded' });
 const early = await page.evaluate(() => [document.documentElement.dataset.palette, document.documentElement.dataset.font].join('|'));
-ok(early === 'sage|editorial', `apariencia persiste sin destello (${early})`);
+const earlyStyle = await page.evaluate(() => document.documentElement.dataset.style);
+ok(early === 'sage|editorial' && earlyStyle === 'clasico', `apariencia persiste sin destello (${early}|${earlyStyle})`);
 await page.waitForSelector('#apariencia');
 await page.click('#apariencia button:has-text("Restablecer diseño original")');
 await page.click('#apariencia button:has-text("Guardar apariencia")');
 await page.waitForTimeout(300);
-ok((await page.evaluate(() => document.documentElement.dataset.palette)) === 'sorbet', 'restablecer diseño original');
+ok((await page.evaluate(() => document.documentElement.dataset.palette)) === 'sorbet' && (await page.evaluate(() => document.documentElement.dataset.style)) === 'amanecer', 'restablecer diseño original');
+
+// --- 4.0: cambiar de estilo cuando quieras, desde el menú ---
+await page.goto(BASE + '#/dashboard');
+await page.waitForSelector('.dash-pulse');
+ok((await page.locator('.dash-pulse .ring').count()) === 3, '4.0: Mi día muestra tres anillos de avance');
+for (const [name, id] of [['Noche', 'noche'], ['Bloques', 'bloques'], ['Amanecer', 'amanecer']]) {
+  await page.locator('.style-btn:visible').first().click();
+  await page.click(`.modal .style-option:has-text("${name}")`);
+  await page.waitForFunction((id) => (localStorage.getItem('tde-appearance') || '').includes(id), id, { timeout: 5000 });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  if (id === 'noche') {
+    ok(await page.locator('.top-pill').isVisible(), '4.0: Noche usa el menú de píldora arriba');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    ok((await page.evaluate(() => document.documentElement.dataset.style)) === 'noche', '4.0: el estilo elegido se conserva al recargar');
+    await page.waitForSelector('.dash-pulse');
+  }
+  if (id === 'bloques') {
+    ok((await page.locator('.bottom-nav').isVisible()) && (await page.locator('.bn-add').isVisible()) && !(await page.locator('.sidebar').isVisible()), '4.0: Bloques usa la barra flotante abajo');
+    await page.goto(BASE + '#/today');
+    await page.waitForSelector('.page');
+    await page.click('.bn-add');
+    await page.waitForSelector('dialog.quick-add[open]');
+    await page.waitForTimeout(150);
+    ok(await page.locator('.quick-add .toggle-chip.is-on:has-text("Hoy")').count() >= 1, '4.0: el + de la barra respeta el contexto (Hoy)');
+    await page.keyboard.press('Escape');
+    await page.goto(BASE + '#/dashboard');
+    await page.waitForSelector('.dash-pulse');
+  }
+}
+ok(await page.locator('.sidebar').isVisible(), '4.0: de vuelta en Amanecer con su riel de íconos');
+await page.goto(BASE + '#/settings');
+await page.waitForSelector('#apariencia');
 ok((await page.locator('text=Campos personalizados').count()) === 0 && (await page.locator('text=Seguimiento y cierre').count()) === 0, 'sin secciones de “rigor” en Configuración');
 
 // --- Nueva área con emoji ---
@@ -306,7 +346,7 @@ ok((await page.locator('.manage-item:has-text("Mascotas")').count()) === 1, 'cre
 // --- Tarea con área desde la captura rápida, subtareas y documento ---
 await page.goto(BASE + '#/today');
 await page.waitForSelector('.page');
-await page.click('.fab');
+await page.locator(ADD_BTN).first().click();
 await page.fill('.qa-input', 'Bañar a Luna');
 await page.click('.quick-add .area-chip:has-text("Mascotas")');
 await page.click('.quick-add button[type=submit]');

@@ -118,7 +118,7 @@ kbd {
   top: -100px;
   z-index: 100;
   background: var(--accent-strong);
-  color: #fff;
+  color: var(--on-accent);
   padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-sm);
 }

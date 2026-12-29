@@ -6,6 +6,7 @@ import './styles/base.css';
 import './styles/layout.css';
 import './styles/components.css';
 import './styles/pages.css';
+import './styles/themes.css';
 import { initDatabase, requestPersistentStorage } from './db/repo';
 import { DataProvider } from './state/data';
 import { FeedbackProvider, UIProvider } from './state/ui';

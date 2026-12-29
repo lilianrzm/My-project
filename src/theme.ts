@@ -1,4 +1,4 @@
-import type { Appearance, FontSet, Palette } from './domain/types';
+import type { AppStyle, Appearance, FontSet, Palette } from './domain/types';
 import { DEFAULT_APPEARANCE } from './domain/types';
 
 /**
@@ -27,12 +27,21 @@ export const FONT_SETS: { id: FontSet; name: string; display: string; body: stri
   { id: 'diary', name: 'Diario', display: "'Caveat'", body: "'Lora'", note: 'Caveat (a mano) + Lora' },
 ];
 
+/** Los estilos completos de la app. “Clásico” es el de antes, con tipografía y paleta a tu gusto. */
+export const APP_STYLES: { id: AppStyle; name: string; note: string; bg: string }[] = [
+  { id: 'amanecer', name: 'Amanecer', note: 'Degradado cálido, tarjetas de cristal y anillos de avance', bg: '#FFF4EE' },
+  { id: 'bloques', name: 'Bloques', note: 'Bloques de color, números grandes y menú flotante abajo', bg: '#F6F2EA' },
+  { id: 'noche', name: 'Noche', note: 'Oscuro y elegante, con brillos rosa y lila', bg: '#17131F' },
+  { id: 'clasico', name: 'Clásico', note: 'El de antes, con tu tipografía y paleta', bg: '#FFFAF7' },
+];
+
 export function applyAppearance(a: Appearance, mirror = false): void {
   const el = document.documentElement;
+  el.dataset.style = a.style;
   el.dataset.palette = a.palette;
   el.dataset.font = a.font;
   el.dataset.radius = a.radius;
-  const bg = PALETTES.find((p) => p.id === a.palette)?.bg ?? '#FAF9F6';
+  const bg = a.style !== 'clasico' ? APP_STYLES.find((s) => s.id === a.style)!.bg : (PALETTES.find((p) => p.id === a.palette)?.bg ?? '#FAF9F6');
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
   if (mirror) {
     try {
@@ -44,10 +53,10 @@ export function applyAppearance(a: Appearance, mirror = false): void {
 }
 
 /** Atajo: el estilo diario completo (letra a mano, papel y tinta, esquinas suaves). */
-export const DIARY_APPEARANCE: Appearance = { font: 'diary', palette: 'paper', radius: 'soft' };
+export const DIARY_APPEARANCE: Appearance = { style: 'clasico', font: 'diary', palette: 'paper', radius: 'soft' };
 
 export function sameAppearance(a: Appearance, b: Appearance): boolean {
-  return a.font === b.font && a.palette === b.palette && a.radius === b.radius;
+  return a.style === b.style && a.font === b.font && a.palette === b.palette && a.radius === b.radius;
 }
 
 export { DEFAULT_APPEARANCE };

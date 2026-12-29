@@ -156,3 +156,14 @@ describe('hábitos ligados a metas', () => {
     expect((await db.habits.toArray())[0].goalId).toBeNull();
   });
 });
+
+describe('estilos de la app (4.0)', () => {
+  it('una apariencia guardada antes de 4.0 abre en Amanecer y conserva lo demás', () => {
+    const a = normalizeSettings({ appearance: { font: 'diary', palette: 'paper', radius: 'soft' } }).appearance;
+    expect(a).toEqual({ style: 'amanecer', font: 'diary', palette: 'paper', radius: 'soft' });
+  });
+  it('acepta los cuatro estilos y descarta valores desconocidos', () => {
+    for (const style of ['amanecer', 'bloques', 'noche', 'clasico']) expect(normalizeSettings({ appearance: { style } }).appearance.style).toBe(style);
+    expect(normalizeSettings({ appearance: { style: 'neón' } }).appearance.style).toBe('amanecer');
+  });
+});

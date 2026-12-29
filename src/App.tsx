@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Plus } from 'lucide-react';
 import { useData } from './state/data';
-import { useUI } from './state/ui';
+import { quickDefaultsFor, useUI } from './state/ui';
 import { useShortcuts } from './hooks/useShortcuts';
-import { BottomNav, SectionTabs, Sidebar } from './components/Navigation';
+import { BottomNav, SectionTabs, Sidebar, TopNav } from './components/Navigation';
 import { TaskDetailPanel } from './components/TaskDetail';
 import { QuickAdd } from './components/QuickAdd';
 import { ConfirmDialog, Toasts } from './components/ui';
@@ -112,11 +112,7 @@ export function App() {
     requestAnimationFrame(() => mainRef.current?.querySelector<HTMLElement>('[data-page-title]')?.focus({ preventScroll: true }));
   }, [route.name, route.id]);
 
-  const quickDefaults = () => {
-    if (route.name === 'project' && route.id) return { projectId: route.id };
-    if (route.name === 'today') return { todayDate: today };
-    return {};
-  };
+  const quickDefaults = () => quickDefaultsFor(route, today);
 
   return (
     <div className={`app${selectedTaskId ? ' has-detail' : ''}${selectedTaskId && detailExpanded ? ' has-detail-expanded' : ''}`} data-density={settings.density}>
@@ -125,6 +121,7 @@ export function App() {
       </a>
       <Sidebar />
       <main id="main" className="main" ref={mainRef} tabIndex={-1}>
+        <TopNav />
         <PwaStatus />
         {ready && <SectionTabs />}
         {ready ? <Page /> : <div className="loading" aria-busy="true" aria-label="Cargando" />}

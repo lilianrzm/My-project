@@ -26,6 +26,19 @@ Aplicación personal de tareas, proyectos y planificación diaria, diseñada pri
 
 ---
 
+## Versión 4.0: tres estilos, cámbialos cuando quieras
+
+Toda la app se renovó y ahora tiene **tres estilos completos** (más el Clásico de antes). Cambias de uno a otro cuando quieras con el botón **Estilo** (ícono de paleta) del menú, o en Ajustes › Apariencia. Tus datos no cambian, solo cómo se ve.
+
+- **Amanecer** (predeterminado): degradado durazno, rosa y lila, tarjetas de cristal, letra elegante y un riel delgado de íconos a la izquierda con el botón + abajo.
+- **Bloques**: fondo crema, bloques de color con números grandes y una barra flotante oscura abajo con el + al centro.
+- **Noche**: oscuro y elegante, con brillos rosa y lila y el menú en forma de píldora arriba.
+- **Clásico**: el diseño de antes, con la tipografía, paleta y esquinas que elijas (incluido el estilo diario).
+
+**Mi día** ahora abre con tres anillos que se llenan al entrar: lo que llevas hoy, tus hábitos y el avance promedio de tus metas. Cada uno te lleva a su pantalla. En iPad, Mi día usa dos columnas (tus pendientes a la izquierda; hábitos, metas y ánimo a la derecha). Las tarjetas aparecen con una entrada suave y los hábitos “saltan” al marcarlos.
+
+En el teléfono, el botón de estilo también está arriba a la derecha de Mi día.
+
 ## Versión 3.7.1: tus metas de antes, en Mi año
 
 - **Mi año** ahora muestra “Tus metas que ya tenías”: las que están en camino sin fecha o con fecha de un año anterior. Con **“Pasar a 2027”** (o “Pasar todas”) quedan con fecha del 31 de diciembre y aparecen en tu año. Se puede deshacer.
