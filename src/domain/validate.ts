@@ -322,6 +322,7 @@ export function normalizeAttachment(v: unknown, now = new Date().toISOString()):
 function normalizeAppearance(v: unknown): Appearance {
   const a = isObj(v) ? v : {};
   return {
+    style: a.style === 'bloques' || a.style === 'noche' || a.style === 'clasico' || a.style === 'amanecer' ? a.style : DEFAULT_APPEARANCE.style,
     font: a.font === 'editorial' || a.font === 'clean' || a.font === 'diary' ? a.font : DEFAULT_APPEARANCE.font,
     palette: a.palette === 'olive' || a.palette === 'rose' || a.palette === 'sage' || a.palette === 'blue' || a.palette === 'paper' ? a.palette : DEFAULT_APPEARANCE.palette,
     radius: a.radius === 'soft' ? 'soft' : a.radius === 'round' ? 'round' : DEFAULT_APPEARANCE.radius,

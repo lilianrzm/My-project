@@ -42,6 +42,12 @@
   --border: #e8e4db;
   --border-strong: #d8d3c7;
   --hairline: rgba(57, 59, 53, 0.08);
+  /* Tinta en RGB (para sombras y hovers translúcidos) y texto sobre el acento */
+  --ink-rgb: 57, 59, 53;
+  --on-accent: #fff;
+  /* Base para mezclas de color y velos claros (en Noche es oscura) */
+  --mix-base: #fff;
+  --paper-rgb: 255, 255, 255;
   --focus: var(--c-olive-strong);
   --overlay: rgba(57, 59, 53, 0.28);
   --accent-ring: color-mix(in srgb, var(--c-olive) 22%, transparent);

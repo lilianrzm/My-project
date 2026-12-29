@@ -279,7 +279,11 @@ export type FontSet = 'playful' | 'editorial' | 'clean' | 'diary';
 export type Palette = 'sorbet' | 'olive' | 'rose' | 'sage' | 'blue' | 'paper';
 export type RadiusStyle = 'soft' | 'round';
 
+/** Estilo general de la app: colores, menú y forma de Mi día. */
+export type AppStyle = 'amanecer' | 'bloques' | 'noche' | 'clasico';
+
 export interface Appearance {
+  style: AppStyle;
   font: FontSet;
   palette: Palette;
   radius: RadiusStyle;
@@ -333,7 +337,7 @@ export interface MetaRow {
   value: unknown;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { font: 'playful', palette: 'sorbet', radius: 'round' };
+export const DEFAULT_APPEARANCE: Appearance = { style: 'amanecer', font: 'playful', palette: 'sorbet', radius: 'round' };
 
 export const DEFAULT_CLOSURE_RESULTS: Option[] = [
   { id: 'res-atendida', label: 'Atendida' },

@@ -25,6 +25,13 @@ export type RouteName =
   | 'search'
   | 'settings';
 
+/** Valores iniciales de “Anotar algo” según dónde estás (Hoy, un proyecto…). */
+export function quickDefaultsFor(route: Route, today: string): Partial<TaskDraft> {
+  if (route.name === 'project' && route.id) return { projectId: route.id };
+  if (route.name === 'today') return { todayDate: today };
+  return {};
+}
+
 export interface Route {
   name: RouteName;
   id?: string;

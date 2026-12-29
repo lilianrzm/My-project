@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Heart, ListTodo, MoreHorizontal, Plus, Search, Settings as SettingsIcon, Sun, Wallet } from 'lucide-react';
 import { useData } from '../state/data';
-import { routeHref, useUI, type Route, type RouteName } from '../state/ui';
+import { quickDefaultsFor, routeHref, useUI, type Route, type RouteName } from '../state/ui';
 import { isForToday, isInbox, isOverdue } from '../domain/selectors';
 import { isScheduled } from '../domain/personal';
 import { Logo } from './Logo';
 import { Modal } from './ui';
 import { SECTIONS, activeTab, sectionOf, type SectionId } from './sections';
+import { StyleButton } from './StyleSwitcher';
 
 interface NavItem {
   name: RouteName;
@@ -65,7 +66,7 @@ function isActive(route: Route, item: NavItem) {
 
 export function Sidebar() {
   const items = useNavItems();
-  const { route, openQuickAdd } = useUI();
+  const { route, openQuickAdd, today } = useUI();
 
   return (
     <nav className="sidebar" aria-label="Navegación principal">
@@ -89,6 +90,7 @@ export function Sidebar() {
       </ul>
 
       <div className="sidebar-foot">
+        <StyleButton className="nav-link nav-link-sub" />
         <a
           href={routeHref({ name: 'settings' })}
           className={`nav-link nav-link-sub${route.name === 'settings' ? ' is-active' : ''}`}
@@ -97,11 +99,44 @@ export function Sidebar() {
           <SettingsIcon size={17} aria-hidden="true" />
           <span className="nav-label">Ajustes</span>
         </a>
-        <button type="button" className="btn btn-primary btn-block sidebar-add" onClick={() => openQuickAdd()}>
-          <Plus size={18} aria-hidden="true" /> Anotar algo
+        <button type="button" className="btn btn-primary btn-block sidebar-add" onClick={() => openQuickAdd(quickDefaultsFor(route, today))} aria-label="Anotar algo">
+          <Plus size={18} aria-hidden="true" /> <span className="sidebar-add-label">Anotar algo</span>
         </button>
       </div>
     </nav>
+  );
+}
+
+/** Menú en forma de píldora arriba (estilo Noche). */
+export function TopNav() {
+  const items = useNavItems();
+  const { route } = useUI();
+  return (
+    <div className="top-nav">
+      <a className="top-brand" href={routeHref({ name: 'dashboard' })} aria-label="The Daily Edit, ir al inicio">
+        <Logo size={28} />
+      </a>
+      <nav className="top-pill" aria-label="Navegación principal">
+        {items.map((it) => {
+          const act = isActive(route, it);
+          return (
+            <a key={it.section} href={routeHref({ name: it.name })} className={`top-item${act ? ' is-active' : ''}`} aria-current={act ? 'page' : undefined}>
+              {it.label}
+              {!!it.count && <span className={`top-count${it.alert ? ' is-alert' : ''}`}>{it.count}</span>}
+            </a>
+          );
+        })}
+      </nav>
+      <div className="top-tools">
+        <a className="icon-btn top-tool" href={routeHref({ name: 'search' })} aria-label="Buscar">
+          <Search size={18} />
+        </a>
+        <StyleButton className="icon-btn top-tool" />
+        <a className={`icon-btn top-tool${route.name === 'settings' ? ' is-active' : ''}`} href={routeHref({ name: 'settings' })} aria-label="Ajustes">
+          <SettingsIcon size={18} />
+        </a>
+      </div>
+    </div>
   );
 }
 
@@ -155,25 +190,32 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 /** Navegación compacta para pantallas estrechas. */
 export function BottomNav() {
   const items = useNavItems();
-  const { route } = useUI();
+  const { route, openQuickAdd, today } = useUI();
   const [more, setMore] = useState(false);
 
   return (
     <>
       <nav className="bottom-nav" aria-label="Navegación principal">
-        {items.map((it) => {
+        {items.map((it, i) => {
           const act = isActive(route, it);
           return (
-            <a key={it.section} href={routeHref({ name: it.name })} className={`bn-item${act ? ' is-active' : ''}`} aria-current={act ? 'page' : undefined}>
-              <span className="bn-icon" aria-hidden="true">
-                {it.icon}
-                {!!it.count && <span className={`bn-badge${it.alert ? ' is-alert' : ''}`}>{it.count}</span>}
-              </span>
-              <span>{it.label}</span>
-            </a>
+            <Fragment key={it.section}>
+              {i === 2 && (
+                <button type="button" className="bn-add" aria-label="Anotar algo" onClick={() => openQuickAdd(quickDefaultsFor(route, today))}>
+                  <Plus size={26} aria-hidden="true" />
+                </button>
+              )}
+              <a href={routeHref({ name: it.name })} className={`bn-item${act ? ' is-active' : ''}`} aria-current={act ? 'page' : undefined}>
+                <span className="bn-icon" aria-hidden="true">
+                  {it.icon}
+                  {!!it.count && <span className={`bn-badge${it.alert ? ' is-alert' : ''}`}>{it.count}</span>}
+                </span>
+                <span>{it.label}</span>
+              </a>
+            </Fragment>
           );
         })}
-        <button type="button" className={`bn-item${route.name === 'settings' || route.name === 'search' ? ' is-active' : ''}`} onClick={() => setMore(true)} aria-haspopup="dialog">
+        <button type="button" className={`bn-item bn-more${route.name === 'settings' || route.name === 'search' ? ' is-active' : ''}`} onClick={() => setMore(true)} aria-haspopup="dialog">
           <span className="bn-icon" aria-hidden="true">
             <MoreHorizontal size={19} />
           </span>
@@ -187,6 +229,9 @@ export function BottomNav() {
               <Search size={19} aria-hidden="true" />
               <span className="nav-label">Buscar</span>
             </a>
+          </li>
+          <li>
+            <StyleButton className="nav-link" label="Estilo de la app" />
           </li>
           <li>
             <a className="nav-link" href={routeHref({ name: 'settings' })} onClick={() => setMore(false)}>

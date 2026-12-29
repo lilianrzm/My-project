@@ -133,7 +133,7 @@
   transition: color var(--t-fast) var(--ease);
 }
 .nav-link:hover {
-  background: rgba(57, 59, 53, 0.05);
+  background: rgba(var(--ink-rgb), 0.05);
 }
 .nav-link.is-active {
   background: var(--highlight);
@@ -354,7 +354,7 @@
 }
 .bn-badge.is-alert {
   background: var(--c-danger);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* ---------------- Botón flotante ---------------- */
@@ -371,10 +371,10 @@
   display: grid;
   place-items: center;
   background: var(--accent-strong);
-  color: #fff;
+  color: var(--on-accent);
   box-shadow:
     0 6px 18px var(--fab-shadow),
-    0 1px 3px rgba(57, 59, 53, 0.12);
+    0 1px 3px rgba(var(--ink-rgb), 0.12);
   transition:
     transform var(--t-fast) var(--ease),
     background var(--t-fast) var(--ease),

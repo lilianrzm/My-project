@@ -402,7 +402,7 @@
 .wd.is-on {
   background: var(--accent-strong);
   border-color: var(--accent-strong);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* ------------------------------------------------------------------ */
@@ -598,7 +598,7 @@
 }
 .cal-cell.is-today .cal-num {
   background: var(--accent-strong);
-  color: #fff;
+  color: var(--on-accent);
 }
 .cal-dot-count {
   font-size: 0.6875rem;
@@ -958,7 +958,7 @@
   width: 100%;
   height: 64px;
   border-radius: var(--r-md);
-  border: 1px solid rgba(57, 59, 53, 0.08);
+  border: 1px solid rgba(var(--ink-rgb), 0.08);
   overflow: hidden;
 }
 .pp-chip {
@@ -1759,8 +1759,8 @@
   border-radius: var(--r-lg);
   text-align: left;
   color: var(--text);
-  background: color-mix(in srgb, var(--area) 26%, white);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--area) 35%, white);
+  background: color-mix(in srgb, var(--area) 26%, var(--mix-base));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--area) 35%, var(--mix-base));
   transition:
     transform var(--t-fast) var(--ease),
     box-shadow var(--t-fast) var(--ease);
@@ -1768,7 +1768,7 @@
 .area-card:hover {
   transform: translateY(-2px);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--area) 50%, white),
+    inset 0 0 0 1px color-mix(in srgb, var(--area) 50%, var(--mix-base)),
     var(--shadow-2);
 }
 .area-card:active {
@@ -1787,7 +1787,7 @@
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(var(--paper-rgb), 0.75);
   font-size: 1.3rem;
   flex-shrink: 0;
 }
@@ -1808,7 +1808,7 @@
   width: 100%;
   height: 7px;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(var(--paper-rgb), 0.7);
   overflow: hidden;
 }
 .area-bar span {
@@ -1834,8 +1834,8 @@
   display: none;
 }
 .tag-cat {
-  background: color-mix(in srgb, var(--tag-color, var(--c-sage)) 30%, white);
-  border-color: color-mix(in srgb, var(--tag-color, var(--c-sage)) 45%, white);
+  background: color-mix(in srgb, var(--tag-color, var(--c-sage)) 30%, var(--mix-base));
+  border-color: color-mix(in srgb, var(--tag-color, var(--c-sage)) 45%, var(--mix-base));
 }
 
 /* Pickers */
@@ -1898,8 +1898,8 @@
     border-color var(--t-fast) var(--ease);
 }
 .area-chip.is-on {
-  background: color-mix(in srgb, var(--area, var(--highlight)) 40%, white);
-  border-color: color-mix(in srgb, var(--area, var(--accent)) 70%, white);
+  background: color-mix(in srgb, var(--area, var(--highlight)) 40%, var(--mix-base));
+  border-color: color-mix(in srgb, var(--area, var(--accent)) 70%, var(--mix-base));
 }
 .area-badge {
   display: grid;
@@ -1926,8 +1926,8 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  border: 2px dashed color-mix(in srgb, var(--h) 70%, white);
-  background: color-mix(in srgb, var(--h) 12%, white);
+  border: 2px dashed color-mix(in srgb, var(--h) 70%, var(--mix-base));
+  background: color-mix(in srgb, var(--h) 12%, var(--mix-base));
   transition:
     transform var(--t-fast) var(--ease),
     background var(--t-base) var(--ease),
@@ -1940,7 +1940,7 @@
 .habit-check.is-done {
   border-style: solid;
   border-color: color-mix(in srgb, var(--h) 85%, #393b35);
-  background: color-mix(in srgb, var(--h) 55%, white);
+  background: color-mix(in srgb, var(--h) 55%, var(--mix-base));
   animation: pop var(--t-slow) var(--ease);
 }
 @keyframes pop {
@@ -1966,7 +1966,7 @@
   height: 22px;
   border-radius: 50%;
   background: var(--accent-strong);
-  color: #fff;
+  color: var(--on-accent);
   border: 2px solid var(--surface);
 }
 .habit-today {
@@ -2037,8 +2037,8 @@
   gap: var(--sp-3);
   padding: var(--sp-4) var(--sp-5);
   border-radius: var(--r-lg);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--h) 22%, white), var(--surface) 60%);
-  border: 1px solid color-mix(in srgb, var(--h) 35%, white);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--h) 22%, var(--mix-base)), var(--surface) 60%);
+  border: 1px solid color-mix(in srgb, var(--h) 35%, var(--mix-base));
   box-shadow: var(--shadow-1);
 }
 .habit-card-head {
@@ -2052,7 +2052,7 @@
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(var(--paper-rgb), 0.8);
   font-size: 1.5rem;
 }
 .habit-card-info {
@@ -2093,8 +2093,8 @@
   height: 32px;
   border-radius: 50%;
   font-size: var(--fs-xs);
-  background: rgba(255, 255, 255, 0.85);
-  border: 1.5px solid color-mix(in srgb, var(--h) 55%, white);
+  background: rgba(var(--paper-rgb), 0.85);
+  border: 1.5px solid color-mix(in srgb, var(--h) 55%, var(--mix-base));
   color: var(--text-2);
 }
 .hw-day.is-done .hw-dot {
@@ -2159,8 +2159,8 @@
   height: 100%;
   padding: var(--sp-5);
   border-radius: var(--r-xl);
-  background: linear-gradient(150deg, color-mix(in srgb, var(--g) 28%, white), var(--surface) 70%);
-  border: 1px solid color-mix(in srgb, var(--g) 40%, white);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--g) 28%, var(--mix-base)), var(--surface) 70%);
+  border: 1px solid color-mix(in srgb, var(--g) 40%, var(--mix-base));
   box-shadow: var(--shadow-1);
 }
 .goal-card.is-achieved {
@@ -2178,7 +2178,7 @@
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(var(--paper-rgb), 0.85);
   font-size: 1.6rem;
   flex-shrink: 0;
 }
@@ -2288,7 +2288,7 @@
   padding: 8px 2px;
   border: 1px solid transparent;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(var(--paper-rgb), 0.75);
   font-size: 1.6rem;
   transition:
     transform var(--t-fast) var(--ease),
@@ -2323,7 +2323,7 @@
 .journal-field input,
 .journal-field textarea {
   width: 100%;
-  background: rgba(255, 255, 255, 0.85) !important;
+  background: rgba(var(--paper-rgb), 0.85) !important;
 }
 
 /* Mis logros */
@@ -2492,7 +2492,7 @@
   gap: var(--sp-3);
   padding: 10px var(--sp-4);
   border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--m, var(--c-sage)) 16%, white);
+  background: color-mix(in srgb, var(--m, var(--c-sage)) 16%, var(--mix-base));
 }
 .moment-goal {
   background: #fff3d1;
@@ -2816,8 +2816,8 @@
   gap: var(--sp-2);
   padding: var(--sp-5);
   border-radius: var(--r-xl);
-  background: linear-gradient(150deg, color-mix(in srgb, var(--g) 26%, white), var(--surface) 70%);
-  border: 1px solid color-mix(in srgb, var(--g) 40%, white);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--g) 26%, var(--mix-base)), var(--surface) 70%);
+  border: 1px solid color-mix(in srgb, var(--g) 40%, var(--mix-base));
   --p-color: color-mix(in srgb, var(--g) 85%, #393b35);
 }
 .savings-head {
@@ -3158,7 +3158,7 @@
 }
 .pcal-day.is-today {
   background: var(--accent-strong);
-  color: #fff;
+  color: var(--on-accent);
 }
 .pcal-day.is-selected {
   outline: 2px solid var(--text);
@@ -4095,7 +4095,7 @@
   font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
-  background: var(--surface-2, rgba(57, 59, 53, 0.06));
+  background: var(--surface-2, rgba(var(--ink-rgb), 0.06));
   color: var(--text-2);
 }
 .pace-ahead,
@@ -4135,7 +4135,7 @@
   position: relative;
   height: 8px;
   border-radius: var(--r-pill);
-  background: var(--hairline, rgba(57, 59, 53, 0.08));
+  background: var(--hairline, rgba(var(--ink-rgb), 0.08));
   overflow: visible;
 }
 .pace-fill {
@@ -4187,7 +4187,7 @@
   overflow: visible;
 }
 .gc-grid {
-  stroke: var(--hairline, rgba(57, 59, 53, 0.08));
+  stroke: var(--hairline, rgba(var(--ink-rgb), 0.08));
   stroke-width: 1;
 }
 .gc-base {
@@ -4278,7 +4278,7 @@
   height: 8px;
   margin: var(--sp-3) auto 0;
   border-radius: var(--r-pill);
-  background: var(--hairline, rgba(57, 59, 53, 0.08));
+  background: var(--hairline, rgba(var(--ink-rgb), 0.08));
   overflow: hidden;
 }
 .year-bar span {
@@ -4356,7 +4356,7 @@
   max-width: 28px;
   height: 72px;
   border-radius: 6px;
-  background: var(--hairline, rgba(57, 59, 53, 0.06));
+  background: var(--hairline, rgba(var(--ink-rgb), 0.06));
   overflow: hidden;
 }
 .ym-bar span {
